@@ -8,9 +8,9 @@
     name="description"
     content="Interactive spatial Bento showcase for Aegion: Archon T0-T3 5x5 governance matrix and orbital LangGraph council, 9-provider FrugalGPT router flow, live SHA-256 Merkle audit tree, and verified monorepo atlas."
   />
-  <meta name="color-scheme" content="dark" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080a12'/%3E%3Cpolygon points='32,10 52,22 52,44 32,54 12,44 12,22' fill='none' stroke='%23818cf8' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2322d3ee'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <meta name="color-scheme" content="light" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff' stroke='%23e2e8f0' stroke-width='2'/%3E%3Cpolygon points='32,10 52,22 52,44 32,54 12,44 12,22' fill='none' stroke='%234f46e5' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%230369a1'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="aurora-bg" aria-hidden="true"></div>
@@ -22,8 +22,8 @@
       <a class="brand" href="#top" aria-label="Aegion Home">
         <span class="brand-hex" aria-hidden="true">
           <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
-            <polygon points="14,2 25,8.5 25,19.5 14,26 3,19.5 3,8.5" stroke="#818cf8" stroke-width="2" />
-            <circle cx="14" cy="14" r="3.2" fill="#22d3ee" />
+            <polygon points="14,2 25,8.5 25,19.5 14,26 3,19.5 3,8.5" stroke="#4f46e5" stroke-width="2" />
+            <circle cx="14" cy="14" r="3.2" fill="#0369a1" />
           </svg>
         </span>
         <strong>Aegion</strong>
@@ -150,38 +150,38 @@
               <svg id="councilSvg" viewBox="0 0 420 260" width="420" height="260" role="img" aria-label="Orbital LangGraph Council orbiting the Archon Gate hub">
                 <defs>
                   <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#6366f1" stop-opacity="0.32" />
-                    <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+                    <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.2" />
+                    <stop offset="100%" stop-color="#4f46e5" stop-opacity="0" />
                   </radialGradient>
                 </defs>
                 <!-- Concentric orbital rings -->
-                <circle cx="210" cy="130" r="102" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 5" />
-                <circle cx="210" cy="130" r="68" fill="none" stroke="rgba(129,140,248,0.22)" />
+                <circle cx="210" cy="130" r="102" fill="none" stroke="rgba(15,23,42,0.12)" stroke-dasharray="4 5" />
+                <circle cx="210" cy="130" r="68" fill="none" stroke="rgba(79,70,229,0.28)" />
                 <circle id="hubAura" cx="210" cy="130" r="58" fill="url(#hubGlow)" />
 
                 <!-- Arcs from agents to center hub -->
-                <path id="arc-arch" d="M 118 78 Q 160 95 182 114" fill="none" stroke="#818cf8" stroke-width="2" />
-                <path id="arc-sec" d="M 302 78 Q 260 95 238 114" fill="none" stroke="#22d3ee" stroke-width="2" />
-                <path id="arc-qa" d="M 210 212 L 210 166" fill="none" stroke="#34d399" stroke-width="2" />
+                <path id="arc-arch" d="M 118 78 Q 160 95 182 114" fill="none" stroke="#4f46e5" stroke-width="2" />
+                <path id="arc-sec" d="M 302 78 Q 260 95 238 114" fill="none" stroke="#0369a1" stroke-width="2" />
+                <path id="arc-qa" d="M 210 212 L 210 166" fill="none" stroke="#047857" stroke-width="2" />
 
                 <!-- Center Archon Hub -->
-                <polygon id="hubPoly" points="210,88 246,109 246,151 210,172 174,151 174,109" fill="#131728" stroke="#818cf8" stroke-width="2.2" />
+                <polygon id="hubPoly" points="210,88 246,109 246,151 210,172 174,151 174,109" fill="#ffffff" stroke="#4f46e5" stroke-width="2.2" />
                 <text id="hubTierTxt" x="210" y="128" text-anchor="middle" class="svg-hub-tier">T2</text>
                 <text id="hubSubTxt" x="210" y="145" text-anchor="middle" class="svg-hub-sub">ARCHON GATE</text>
 
                 <!-- Orbiting Agent Nodes -->
                 <g id="node-arch" class="agent-node">
-                  <circle cx="110" cy="68" r="28" fill="#121629" stroke="#818cf8" stroke-width="2" />
+                  <circle cx="110" cy="68" r="28" fill="#ffffff" stroke="#4f46e5" stroke-width="2" />
                   <text x="110" y="65" text-anchor="middle" class="svg-agent-nm">Architect</text>
                   <text x="110" y="79" text-anchor="middle" class="svg-agent-role">Design</text>
                 </g>
                 <g id="node-sec" class="agent-node">
-                  <circle cx="310" cy="68" r="28" fill="#121629" stroke="#22d3ee" stroke-width="2" />
+                  <circle cx="310" cy="68" r="28" fill="#ffffff" stroke="#0369a1" stroke-width="2" />
                   <text x="310" y="65" text-anchor="middle" class="svg-agent-nm">Security</text>
                   <text x="310" y="79" text-anchor="middle" class="svg-agent-role">Policy</text>
                 </g>
                 <g id="node-qa" class="agent-node">
-                  <circle cx="210" cy="224" r="28" fill="#121629" stroke="#34d399" stroke-width="2" />
+                  <circle cx="210" cy="224" r="28" fill="#ffffff" stroke="#047857" stroke-width="2" />
                   <text x="210" y="221" text-anchor="middle" class="svg-agent-nm">QA</text>
                   <text x="210" y="235" text-anchor="middle" class="svg-agent-role">Verify</text>
                 </g>
@@ -223,54 +223,54 @@
           <div class="router-svg-wrap">
             <svg id="routerSvg" viewBox="0 0 1080 280" width="1080" height="280" role="img" aria-label="FrugalGPT dynamic cost-aware model routing flow diagram">
               <!-- Input Hub -->
-              <rect x="20" y="102" width="166" height="76" rx="12" fill="#131728" stroke="#818cf8" stroke-width="1.6" />
+              <rect x="20" y="102" width="166" height="76" rx="12" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6" />
               <text x="103" y="132" text-anchor="middle" class="svg-r-title">Incoming Prompts</text>
               <text id="rInVol" x="103" y="154" text-anchor="middle" class="svg-r-sub">100,000 req / mo</text>
 
               <!-- Curved Flow Ribbons -->
-              <path id="flow-cache" d="M 186 118 C 280 118, 290 36, 402 36" fill="none" stroke="#34d399" stroke-width="6" stroke-opacity="0.7" />
-              <path id="flow-t1" d="M 186 128 C 280 128, 300 94, 402 94" fill="none" stroke="#22d3ee" stroke-width="8" stroke-opacity="0.75" />
-              <path id="flow-t2" d="M 186 140 C 280 140, 300 152, 402 152" fill="none" stroke="#818cf8" stroke-width="6" stroke-opacity="0.75" />
-              <path id="flow-t3" d="M 186 152 C 280 152, 300 210, 402 210" fill="none" stroke="#f59e0b" stroke-width="4" stroke-opacity="0.75" />
-              <path id="flow-t4" d="M 186 164 C 290 164, 300 258, 402 258" fill="none" stroke="#fb7185" stroke-width="2" stroke-opacity="0.75" />
+              <path id="flow-cache" d="M 186 118 C 280 118, 290 36, 402 36" fill="none" stroke="#047857" stroke-width="6" stroke-opacity="0.55" />
+              <path id="flow-t1" d="M 186 128 C 280 128, 300 94, 402 94" fill="none" stroke="#0369a1" stroke-width="8" stroke-opacity="0.6" />
+              <path id="flow-t2" d="M 186 140 C 280 140, 300 152, 402 152" fill="none" stroke="#4f46e5" stroke-width="6" stroke-opacity="0.6" />
+              <path id="flow-t3" d="M 186 152 C 280 152, 300 210, 402 210" fill="none" stroke="#b45309" stroke-width="4" stroke-opacity="0.6" />
+              <path id="flow-t4" d="M 186 164 C 290 164, 300 258, 402 258" fill="none" stroke="#be123c" stroke-width="2" stroke-opacity="0.6" />
 
               <!-- Tier Cards -->
               <g transform="translate(402, 14)">
-                <rect width="386" height="44" rx="8" fill="#0f2120" stroke="rgba(52,211,153,0.45)" />
-                <text x="16" y="20" class="svg-t-nm" fill="#34d399">Semantic Cache (Redis + pgvector)</text>
+                <rect width="386" height="44" rx="8" fill="#ecfdf5" stroke="rgba(4,120,87,0.35)" />
+                <text x="16" y="20" class="svg-t-nm" fill="#047857">Semantic Cache (Redis + pgvector)</text>
                 <text x="16" y="36" class="svg-t-sub">$0.00 / 1M · sub-5ms hit</text>
                 <text id="pct-cache" x="370" y="27" text-anchor="end" class="svg-t-pct">35%</text>
               </g>
               <g transform="translate(402, 72)">
-                <rect width="386" height="44" rx="8" fill="#0e1e2b" stroke="rgba(34,211,238,0.45)" />
-                <text x="16" y="20" class="svg-t-nm" fill="#22d3ee">Tier 1 · Budget / Local</text>
+                <rect width="386" height="44" rx="8" fill="#e0f2fe" stroke="rgba(3,105,161,0.35)" />
+                <text x="16" y="20" class="svg-t-nm" fill="#0369a1">Tier 1 · Budget / Local</text>
                 <text x="16" y="36" class="svg-t-sub">Ollama ($0) · gpt-4.1-nano · gemini-2.0-flash</text>
                 <text id="pct-t1" x="370" y="27" text-anchor="end" class="svg-t-pct">38%</text>
               </g>
               <g transform="translate(402, 130)">
-                <rect width="386" height="44" rx="8" fill="#171730" stroke="rgba(129,140,248,0.45)" />
-                <text x="16" y="20" class="svg-t-nm" fill="#818cf8">Tier 2 · Standard</text>
+                <rect width="386" height="44" rx="8" fill="#eef2ff" stroke="rgba(79,70,229,0.35)" />
+                <text x="16" y="20" class="svg-t-nm" fill="#4f46e5">Tier 2 · Standard</text>
                 <text x="16" y="36" class="svg-t-sub">deepseek-chat ($0.27/$1.10) · gpt-4.1-mini</text>
                 <text id="pct-t2" x="370" y="27" text-anchor="end" class="svg-t-pct">19%</text>
               </g>
               <g transform="translate(402, 188)">
-                <rect width="386" height="44" rx="8" fill="#241c0d" stroke="rgba(251,191,36,0.45)" />
-                <text x="16" y="20" class="svg-t-nm" fill="#fbbf24">Tier 3 · Frontier</text>
+                <rect width="386" height="44" rx="8" fill="#fffbeb" stroke="rgba(180,83,9,0.35)" />
+                <text x="16" y="20" class="svg-t-nm" fill="#b45309">Tier 3 · Frontier</text>
                 <text x="16" y="36" class="svg-t-sub">gpt-4.1 ($2/$8) · claude-sonnet-4 · gemini-2.5</text>
                 <text id="pct-t3" x="370" y="27" text-anchor="end" class="svg-t-pct">6%</text>
               </g>
               <g transform="translate(402, 238)">
-                <rect width="386" height="40" rx="8" fill="#28131d" stroke="rgba(251,113,133,0.45)" />
-                <text x="16" y="18" class="svg-t-nm" fill="#fb7185">Tier 4 · Reasoning</text>
+                <rect width="386" height="40" rx="8" fill="#fff1f2" stroke="rgba(190,18,60,0.35)" />
+                <text x="16" y="18" class="svg-t-nm" fill="#be123c">Tier 4 · Reasoning</text>
                 <text x="16" y="32" class="svg-t-sub">o4-mini ($1.10/$4.40) · o3 ($2/$8) · opus-4</text>
                 <text id="pct-t4" x="370" y="25" text-anchor="end" class="svg-t-pct">2%</text>
               </g>
 
               <!-- Cost Summary Card -->
-              <rect x="822" y="54" width="238" height="172" rx="14" fill="#131728" stroke="rgba(52,211,153,0.45)" stroke-width="1.5" />
+              <rect x="822" y="54" width="238" height="172" rx="14" fill="#ffffff" stroke="rgba(4,120,87,0.4)" stroke-width="1.5" />
               <text x="844" y="84" class="svg-r-sub">MONTHLY EST. (1k in / 500 out)</text>
               <text id="rSavingsPct" x="844" y="130" class="svg-big-save">89% saved</text>
-              <text id="rCascadeCost" x="844" y="162" class="svg-t-nm" fill="#f4f6fb">Routed: $64 / mo</text>
+              <text id="rCascadeCost" x="844" y="162" class="svg-t-nm" fill="#0f172a">Routed: $64 / mo</text>
               <text id="rFrontierCost" x="844" y="184" class="svg-r-sub">All-frontier: $600 / mo</text>
               <text x="844" y="210" class="svg-t-sub">Exact specs: model_router.py</text>
             </svg>
@@ -428,6 +428,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=3" defer></script>
+  <script src="./app.js?v=4" defer></script>
 </body>
 </html>

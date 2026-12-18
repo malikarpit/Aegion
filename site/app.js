@@ -26,10 +26,10 @@
   }
 
   const TIER_INFO = {
-    T0: { title: "T0 · Auto-Approved", color: "#34d399", agents: ["qa"], note: "Trivial & easily reversible: automated policy pass with single QA verification.", quorum: "1 agent (QA)" },
-    T1: { title: "T1 · User-Approved", color: "#22d3ee", agents: ["arch", "qa"], note: "Local scope: user confirmation required with Architect + QA advisory checks.", quorum: "2 agents (Arch + QA)" },
-    T2: { title: "T2 · Architect-Approved", color: "#818cf8", agents: ["arch", "sec", "qa"], note: "Cross-module impact: full LangGraph council deliberation + invariant checks.", quorum: "3 agents (Full Council)" },
-    T3: { title: "T3 · Team-Approved", color: "#fb7185", agents: ["arch", "sec", "qa"], note: "System-wide, external, or irreversible: team quorum + Merkle-anchored evidence required.", quorum: "3 agents + Human Quorum" },
+    T0: { title: "T0 · Auto-Approved", color: "#047857", agents: ["qa"], note: "Trivial & easily reversible: automated policy pass with single QA verification.", quorum: "1 agent (QA)" },
+    T1: { title: "T1 · User-Approved", color: "#0369a1", agents: ["arch", "qa"], note: "Local scope: user confirmation required with Architect + QA advisory checks.", quorum: "2 agents (Arch + QA)" },
+    T2: { title: "T2 · Architect-Approved", color: "#4f46e5", agents: ["arch", "sec", "qa"], note: "Cross-module impact: full LangGraph council deliberation + invariant checks.", quorum: "3 agents (Full Council)" },
+    T3: { title: "T3 · Team-Approved", color: "#be123c", agents: ["arch", "sec", "qa"], note: "System-wide, external, or irreversible: team quorum + Merkle-anchored evidence required.", quorum: "3 agents + Human Quorum" },
   };
 
   let selImp = "cross_module";
@@ -62,7 +62,7 @@
 
     const tier = calculateTier(selImp, selRev);
     const info = TIER_INFO[tier];
-    const col = frozen ? "#fb7185" : info.color;
+    const col = frozen ? "#be123c" : info.color;
 
     $("tierTitle").textContent = frozen ? "FROZEN · All Mutations Blocked" : info.title;
     $("tierMeta").textContent = `${selImp.toUpperCase()} × ${selRev.toUpperCase()} · ${frozen ? "gates.py:76 activate_freeze()" : info.quorum}`;
@@ -246,7 +246,7 @@
         const onPath = pathSet.has(`${lvl}:${i}`);
         svg.appendChild(mk("line", {
           x1: a.x, y1: a.y - 16, x2: b.x, y2: b.y + 16,
-          stroke: bad ? "#fb7185" : onPath ? "#22d3ee" : "rgba(255,255,255,0.14)",
+          stroke: bad ? "#be123c" : onPath ? "#0369a1" : "rgba(15,23,42,0.16)",
           "stroke-width": bad || onPath ? 2.4 : 1.2,
         }));
       }
@@ -265,12 +265,12 @@
         const hShort = tree[lvl][i].slice(0, lvl === 3 ? 10 : 6);
         g.appendChild(mk("rect", {
           x: pt.x - w / 2, y: pt.y - 16, width: w, height: 32, rx: 7,
-          fill: bad ? "#2b121c" : onPath ? "#102432" : isSib ? "#122621" : "#131728",
-          stroke: bad ? "#fb7185" : onPath ? "#22d3ee" : isSib ? "#34d399" : "rgba(255,255,255,0.18)",
+          fill: bad ? "#ffe4e6" : onPath ? "#e0f2fe" : isSib ? "#ecfdf5" : "#ffffff",
+          stroke: bad ? "#be123c" : onPath ? "#0369a1" : isSib ? "#047857" : "rgba(15,23,42,0.18)",
           "stroke-width": bad || onPath || isSib ? 1.8 : 1.1,
         }));
-        g.appendChild(mk("text", { x: pt.x, y: pt.y - 3, "text-anchor": "middle", fill: "#f4f6fb", "font-family": "JetBrains Mono, monospace", "font-size": 9.5, "font-weight": 700 }, label));
-        g.appendChild(mk("text", { x: pt.x, y: pt.y + 10, "text-anchor": "middle", fill: bad ? "#fb7185" : "#a5b0c8", "font-family": "JetBrains Mono, monospace", "font-size": 8.5 }, hShort));
+        g.appendChild(mk("text", { x: pt.x, y: pt.y - 3, "text-anchor": "middle", fill: "#0f172a", "font-family": "JetBrains Mono, monospace", "font-size": 9.5, "font-weight": 700 }, label));
+        g.appendChild(mk("text", { x: pt.x, y: pt.y + 10, "text-anchor": "middle", fill: bad ? "#be123c" : "#475569", "font-family": "JetBrains Mono, monospace", "font-size": 8.5 }, hShort));
         if (lvl === 0) {
           g.addEventListener("click", () => { selectedLeaf = i; renderMerkle(); });
         }
@@ -293,7 +293,7 @@
     ];
     const box = $("merkleProofBox");
     box.textContent = lines.join("\n");
-    box.style.borderColor = valid ? "rgba(52,211,153,0.45)" : "rgba(251,113,133,0.75)";
+    box.style.borderColor = valid ? "rgba(4,120,87,0.5)" : "rgba(190,18,60,0.65)";
   }
 
   $("tamperLeafBtn").addEventListener("click", () => { tamperedLeaf = selectedLeaf; renderMerkle(); });
