@@ -10,7 +10,7 @@
   />
   <meta name="color-scheme" content="light" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1426'/%3E%3Cpolygon points='32,10 52,22 52,44 32,54 12,44 12,22' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2338bdf8'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -103,6 +103,32 @@
             </a>
           </div>
         </aside>
+      </div>
+
+      <!-- Reactive State Link Graph (live cross-section propagation map) -->
+      <div class="shell">
+        <nav class="link-graph" aria-label="Interactive state dependency graph">
+          <span class="lg-label mono">LIVE LINK GRAPH</span>
+          <a class="lg-node is-ok" href="#archon" id="lgNodeArchon">
+            <span class="lg-k">01 · Archon Policy</span>
+            <strong class="mono" id="lgValArchon">T2 · CROSS_MOD</strong>
+          </a>
+          <span class="lg-edge" aria-hidden="true">→</span>
+          <a class="lg-node is-ok" href="#archon" id="lgNodeCouncil">
+            <span class="lg-k">Council Quorum</span>
+            <strong class="mono" id="lgValCouncil">3 agents (2.1× tok)</strong>
+          </a>
+          <span class="lg-edge" aria-hidden="true">→</span>
+          <a class="lg-node is-ok" href="#router" id="lgNodeRouter">
+            <span class="lg-k">02 · FrugalGPT Est.</span>
+            <strong class="mono" id="lgValRouter">$112/mo (81% saved)</strong>
+          </a>
+          <span class="lg-edge" aria-hidden="true">→</span>
+          <a class="lg-node is-ok" href="#merkle" id="lgNodeMerkle">
+            <span class="lg-k">03 · SHA-256 Vault</span>
+            <strong class="mono" id="lgValMerkle">VERIFIED ✓</strong>
+          </a>
+        </nav>
       </div>
     </section>
 
@@ -228,6 +254,15 @@
               <span>Monthly Requests <strong class="mono" id="lblVol">100k</strong></span>
               <input type="range" id="slVol" min="10" max="500" step="10" value="100" />
             </label>
+            <label class="r-ctrl">
+              <span>Avg. Output Tokens / Call <strong class="mono" id="lblOutTok">500 tok</strong></span>
+              <input type="range" id="slOutTok" min="150" max="1800" step="50" value="500" />
+            </label>
+          </div>
+          <div class="router-link-bar mono">
+            <button type="button" id="syncTierBtn" class="t-toggle" aria-pressed="true">Sync to Archon Tier: ON</button>
+            <span id="routerTierStatus">Active policy: <strong>T2 (3-agent council · 2.1× deliberation tokens)</strong></span>
+            <span id="routerAnnualSave">Projected annual savings: <strong>$5,856 / yr</strong></span>
           </div>
 
           <div class="router-svg-wrap">
@@ -454,6 +489,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=8" defer></script>
+  <script src="./app.js?v=9" defer></script>
 </body>
 </html>

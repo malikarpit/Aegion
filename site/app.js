@@ -1,4 +1,5 @@
-/* Aegion v6 — Interactive Architectural Control Plane Engine */
+/* Aegion v9 — Single-Source Reactive Control Plane & Live Link Graph
+   Archon Matrix <-> Orbital Council <-> Tier-Aware FrugalGPT Router <-> SHA-256 Merkle Vault */
 (function () {
   "use strict";
 
@@ -6,8 +7,21 @@
   const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* =========================================================================
-     01: Exact Archon T0-T3 Governance Matrix (decision_intent.py:144-162)
+     UNIFIED REACTIVE STATE
      ========================================================================= */
+  const STATE = {
+    imp: "cross_module",
+    rev: "moderate",
+    frozen: false,
+    syncTier: true,
+    comp: 42,
+    cachePct: 35,
+    volK: 100,
+    outTok: 500,
+    selectedLeaf: 2,
+    tamperedLeaf: null,
+  };
+
   const IMPACTS = ["trivial", "local", "cross_module", "system_wide", "external"];
   const REVS = ["trivial", "easy", "moderate", "difficult", "irreversible"];
 
@@ -19,174 +33,217 @@
   }
 
   const TIER_INFO = {
-    T0: { title: "T0 · Auto-Approved", color: "#047857", agents: ["qa"], note: "Trivial & easily reversible: automated policy pass with single QA verification.", quorum: "1 agent (QA)" },
-    T1: { title: "T1 · User-Approved", color: "#0369a1", agents: ["arch", "qa"], note: "Local scope: user confirmation required with Architect + QA advisory checks.", quorum: "2 agents (Arch + QA)" },
-    T2: { title: "T2 · Architect-Approved", color: "#4338ca", agents: ["arch", "sec", "qa"], note: "Cross-module impact: full LangGraph council deliberation + invariant checks.", quorum: "3 agents (Full Council)" },
-    T3: { title: "T3 · Team-Approved", color: "#be123c", agents: ["arch", "sec", "qa"], note: "System-wide, external, or irreversible: team quorum + Merkle-anchored evidence required.", quorum: "3 agents + Human Quorum" },
+    T0: {
+      title: "T0 · Auto-Approved", color: "#047857", agents: ["qa"], quorum: "1 agent (QA)",
+      note: "Trivial & easily reversible: automated policy pass with single QA verification.",
+      tokenMult: 1.0, minComp: 8, maxTierCap: "t1", floorT3: 0, floorT4: 0,
+    },
+    T1: {
+      title: "T1 · User-Approved", color: "#0369a1", agents: ["arch", "qa"], quorum: "2 agents (Arch + QA)",
+      note: "Local scope: user confirmation required with Architect + QA advisory checks.",
+      tokenMult: 1.35, minComp: 24, maxTierCap: "t2", floorT3: 0, floorT4: 0,
+    },
+    T2: {
+      title: "T2 · Architect-Approved", color: "#4338ca", agents: ["arch", "sec", "qa"], quorum: "3 agents (Full Council)",
+      note: "Cross-module impact: full LangGraph council deliberation + invariant checks.",
+      tokenMult: 1.75, minComp: 42, maxTierCap: "t4", floorT3: 6, floorT4: 2,
+    },
+    T3: {
+      title: "T3 · Team-Approved", color: "#be123c", agents: ["arch", "sec", "qa"], quorum: "3 agents + Human Quorum",
+      note: "System-wide, external, or irreversible: team quorum + Merkle-anchored evidence required.",
+      tokenMult: 2.25, minComp: 74, maxTierCap: "t4", floorT3: 22, floorT4: 12,
+    },
   };
 
   const PRESETS = {
-    typo: { imp: "trivial", rev: "trivial" },
-    local: { imp: "local", rev: "easy" },
-    auth: { imp: "cross_module", rev: "moderate" },
-    db: { imp: "system_wide", rev: "irreversible" },
+    typo:  { imp: "trivial", rev: "trivial", comp: 12, cachePct: 55 },
+    local: { imp: "local", rev: "easy", comp: 28, cachePct: 40 },
+    auth:  { imp: "cross_module", rev: "moderate", comp: 42, cachePct: 35 },
+    db:    { imp: "system_wide", rev: "irreversible", comp: 82, cachePct: 15 },
   };
 
-  let selImp = "cross_module";
-  let selRev = "moderate";
-  let frozen = false;
+  // Exact model_router.py per-1M token pricing (input, output)
+  const TIER_PRICE = {
+    cache: { in: 0.0,  out: 0.0 },
+    t1:    { in: 0.08, out: 0.30 }, // Blend: Ollama ($0) + gpt-4.1-nano/gemini-2.0-flash ($0.10/$0.40)
+    t2:    { in: 0.32, out: 1.30 }, // Blend: deepseek-chat ($0.27/$1.10) + gpt-4.1-mini ($0.40/$1.60)
+    t3:    { in: 2.00, out: 8.00 }, // gpt-4.1 ($2/$8) frontier baseline
+    t4:    { in: 1.55, out: 6.20 }, // Blend: o4-mini ($1.10/$4.40) + o3 ($2/$8)
+  };
 
-  function renderArchon() {
+  const costPer1kCalls = (tier, outTokens, mult) => {
+    const p = TIER_PRICE[tier];
+    const inTokens = 1000 * mult;
+    const oTokens = outTokens * mult;
+    return (inTokens * p.in + oTokens * p.out) / 1000;
+  };
+
+  function pulseLinkNode(id) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove("is-pulse");
+    void el.offsetWidth;
+    el.classList.add("is-pulse");
+    setTimeout(() => el.classList.remove("is-pulse"), 260);
+  }
+
+  function computeRouterMetrics(tier, info) {
+    if (STATE.frozen) {
+      return {
+        pCache: 0, pT1: 0, pT2: 0, pT3: 0, pT4: 0,
+        routedCost: 0, frontierCost: 0, savedPct: 100,
+        topTier: "BLOCKED", effComp: 0, mult: 0,
+      };
+    }
+    const effComp = STATE.syncTier ? Math.max(STATE.comp, info.minComp) : STATE.comp;
+    const mult = STATE.syncTier ? info.tokenMult : 1.0;
+    const cachePct = STATE.cachePct;
+    const rem = 100 - cachePct;
+
+    let t4Share = effComp > 70 ? Math.min(28, Math.round((effComp - 65) * 0.6)) : effComp > 40 ? 3 : 0;
+    let t3Share = effComp > 55 ? Math.round((effComp - 40) * 0.65) : Math.max(2, Math.round(effComp * 0.12));
+    let t2Share = Math.max(6, Math.round(effComp * 0.45));
+
+    if (STATE.syncTier) {
+      if (info.maxTierCap === "t1") { t2Share = Math.min(t2Share, 10); t3Share = 0; t4Share = 0; }
+      else if (info.maxTierCap === "t2") { t3Share = 0; t4Share = 0; }
+      else {
+        t3Share = Math.max(t3Share, info.floorT3);
+        t4Share = Math.max(t4Share, info.floorT4);
+      }
+    }
+
+    const rawSum = t2Share + t3Share + t4Share;
+    const scale = rawSum > 88 ? 88 / rawSum : 1;
+    const pT4 = Math.round((rem * t4Share * scale) / 100);
+    const pT3 = Math.round((rem * t3Share * scale) / 100);
+    const pT2 = Math.round((rem * t2Share * scale) / 100);
+    const pT1 = Math.max(0, rem - pT2 - pT3 - pT4);
+
+    // Compare routed multi-tier spend against naive all-frontier (gpt-4.1) using identical council token load
+    const frontierCost = STATE.volK * costPer1kCalls("t3", STATE.outTok, mult);
+    const routedCost =
+      STATE.volK *
+      ((cachePct * costPer1kCalls("cache", STATE.outTok, mult) +
+        pT1 * costPer1kCalls("t1", STATE.outTok, mult) +
+        pT2 * costPer1kCalls("t2", STATE.outTok, mult) +
+        pT3 * costPer1kCalls("t3", STATE.outTok, mult) +
+        pT4 * costPer1kCalls("t4", STATE.outTok, mult)) / 100);
+    const savedPct = frontierCost > 0 ? Math.max(0, Math.round((1 - routedCost / frontierCost) * 100)) : 0;
+    const topTier = pT4 > 0 ? "T4·Reason" : pT3 > 0 ? "T3·Frontier" : pT2 > 0 ? "T2·Std" : pT1 > 0 ? "T1·Budget" : "Cache";
+
+    return { pCache: cachePct, pT1, pT2, pT3, pT4, routedCost, frontierCost, savedPct, topTier, effComp, mult };
+  }
+
+  let latestMetrics = null;
+
+  function renderArchon(tier, info) {
     const mx = $("archonMatrix");
     mx.innerHTML = "";
     IMPACTS.forEach((imp) => {
       REVS.forEach((rev) => {
-        const tier = calculateTier(imp, rev);
+        const cellTier = calculateTier(imp, rev);
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `mx-cell mx-${tier.toLowerCase()}`;
-        if (imp === selImp && rev === selRev) btn.classList.add("is-sel");
-        btn.textContent = tier;
+        btn.className = `mx-cell mx-${cellTier.toLowerCase()}`;
+        if (imp === STATE.imp && rev === STATE.rev) btn.classList.add("is-sel");
+        btn.textContent = cellTier;
         btn.setAttribute("role", "gridcell");
-        btn.setAttribute("aria-label", `${imp} x ${rev} = ${tier}`);
+        btn.setAttribute("aria-label", `${imp} x ${rev} = ${cellTier}`);
         btn.addEventListener("click", () => {
-          selImp = imp;
-          selRev = rev;
+          STATE.imp = imp;
+          STATE.rev = rev;
           document.querySelectorAll(".p-btn").forEach((x) => x.classList.remove("is-active"));
-          renderArchon();
+          renderAll();
         });
         mx.appendChild(btn);
       });
     });
 
-    const tier = calculateTier(selImp, selRev);
-    const info = TIER_INFO[tier];
-    const col = frozen ? "#be123c" : info.color;
-
-    $("tierTitle").textContent = frozen ? "FROZEN · All Mutations Blocked" : info.title;
-    $("tierMeta").textContent = `${selImp.toUpperCase()} × ${selRev.toUpperCase()} · ${frozen ? "gates.py:76 activate_freeze()" : info.quorum}`;
-    $("hubTierTxt").textContent = frozen ? "LOCK" : tier;
-    $("hubSubTxt").textContent = frozen ? "FREEZE MODE" : "ARCHON GATE";
+    const col = STATE.frozen ? "#be123c" : info.color;
+    $("tierTitle").textContent = STATE.frozen ? "FROZEN · All Mutations Blocked" : info.title;
+    $("tierMeta").textContent = `${STATE.imp.toUpperCase()} × ${STATE.rev.toUpperCase()} · ${STATE.frozen ? "gates.py:76 activate_freeze()" : info.quorum}`;
+    $("hubTierTxt").textContent = STATE.frozen ? "LOCK" : tier;
+    $("hubSubTxt").textContent = STATE.frozen ? "FREEZE MODE" : "ARCHON GATE";
     $("hubPoly").setAttribute("stroke", col);
     $("hubPulseRing").setAttribute("stroke", col);
-    $("hubPulseRing").style.display = frozen ? "none" : "inline";
+    $("hubPulseRing").style.display = STATE.frozen ? "none" : "inline";
 
     ["arch", "sec", "qa"].forEach((k) => {
-      const active = !frozen && info.agents.includes(k);
+      const active = !STATE.frozen && info.agents.includes(k);
       const arc = $(`arc-${k}`);
       arc.setAttribute("stroke-opacity", active ? "1" : "0.14");
       arc.classList.toggle("is-active", active);
       $(`node-${k}`).setAttribute("opacity", active ? "1" : "0.3");
     });
 
-    $("councilPolicyNote").textContent = frozen
-      ? "FREEZE ACTIVE: ArchonGates._freeze_mode = True — all decision persistence blocked and ChatOps audit alert emitted (gates.py:76-90)."
-      : info.note;
+    const auditWarn = STATE.tamperedLeaf !== null ? " [⚠ MERKLE MISMATCH — Audit root compromised!]" : "";
+    $("councilPolicyNote").textContent = (STATE.frozen
+      ? "FREEZE ACTIVE: ArchonGates._freeze_mode = True — all decision persistence blocked and LLM routing halted (gates.py:76-90)."
+      : info.note) + auditWarn;
   }
 
-  document.querySelectorAll(".p-btn").forEach((b) => {
-    b.addEventListener("click", () => {
-      const p = PRESETS[b.dataset.preset];
-      if (!p) return;
-      frozen = false;
-      $("freezeBtn").setAttribute("aria-pressed", "false");
-      $("freezeBtn").textContent = "activate_freeze()";
-      selImp = p.imp;
-      selRev = p.rev;
-      document.querySelectorAll(".p-btn").forEach((x) => x.classList.toggle("is-active", x === b));
-      renderArchon();
-    });
-  });
+  function renderRouter(tier, info, m) {
+    $("slComp").value = String(STATE.comp);
+    $("slCache").value = String(STATE.cachePct);
+    $("slVol").value = String(STATE.volK);
+    $("slOutTok").value = String(STATE.outTok);
 
-  $("freezeBtn").addEventListener("click", () => {
-    frozen = !frozen;
-    $("freezeBtn").setAttribute("aria-pressed", String(frozen));
-    $("freezeBtn").textContent = frozen ? "deactivate_freeze()" : "activate_freeze()";
-    renderArchon();
-  });
+    $("lblComp").textContent = `${STATE.comp} / 100${STATE.syncTier && !STATE.frozen && m.effComp > STATE.comp ? ` (floor ${m.effComp})` : ""}`;
+    $("lblCache").textContent = `${STATE.cachePct}%`;
+    $("lblVol").textContent = `${STATE.volK}k`;
+    $("lblOutTok").textContent = `${STATE.outTok} tok`;
+    $("rInVol").textContent = STATE.frozen ? "0 req (FROZEN)" : `${(STATE.volK * 1000).toLocaleString()} req / mo`;
 
-  /* =========================================================================
-     02: FrugalGPT 4-Tier Cascade (exact model_router.py pricing per 1M tokens)
-     ========================================================================= */
-  const COST_1K_CALLS = {
-    cache: 0.0,
-    t1: 0.22,
-    t2: 1.01,
-    t3: 6.00,
-    t4: 4.65,
-  };
+    $("syncTierBtn").setAttribute("aria-pressed", String(STATE.syncTier));
+    $("syncTierBtn").textContent = `Sync to Archon Tier: ${STATE.syncTier ? "ON" : "OFF"}`;
 
-  function updateRouter() {
-    const comp = Number($("slComp").value);
-    const cachePct = Number($("slCache").value);
-    const volK = Number($("slVol").value);
+    $("routerTierStatus").innerHTML = STATE.frozen
+      ? `Active policy: <strong style="color:#be123c">FREEZE (0 requests dispatched)</strong>`
+      : STATE.syncTier
+        ? `Active policy: <strong>${tier} (${info.quorum} · ${info.tokenMult.toFixed(2)}× council tokens)</strong>`
+        : `Active policy: <strong>Manual override (1.00× base tokens)</strong>`;
 
-    $("lblComp").textContent = `${comp} / 100`;
-    $("lblCache").textContent = `${cachePct}%`;
-    $("lblVol").textContent = `${volK}k`;
-    $("rInVol").textContent = `${(volK * 1000).toLocaleString()} req / mo`;
-
-    const rem = 100 - cachePct;
-    const t4Share = comp > 70 ? Math.min(25, Math.round((comp - 65) * 0.55)) : comp > 40 ? 3 : 0;
-    const t3Share = comp > 55 ? Math.round((comp - 40) * 0.65) : Math.max(2, Math.round(comp * 0.12));
-    const t2Share = Math.max(8, Math.round(comp * 0.45));
-    const rawSum = t2Share + t3Share + t4Share;
-    const scale = rawSum > 85 ? 85 / rawSum : 1;
-
-    const pT4 = Math.round((rem * t4Share * scale) / 100);
-    const pT3 = Math.round((rem * t3Share * scale) / 100);
-    const pT2 = Math.round((rem * t2Share * scale) / 100);
-    const pT1 = Math.max(0, rem - pT2 - pT3 - pT4);
+    const annualSave = Math.max(0, Math.round((m.frontierCost - m.routedCost) * 12));
+    $("routerAnnualSave").innerHTML = STATE.frozen
+      ? `Projected annual savings: <strong>Mutations halted</strong>`
+      : `Est. annual savings: <strong>$${annualSave.toLocaleString()} / yr</strong>`;
 
     const setFlow = (key, pct) => {
       $(`pct-${key}`).textContent = `${pct}%`;
-      $(`flow-${key}`).setAttribute("stroke-width", String(Math.max(1.5, (pct / 100) * 18).toFixed(1)));
+      $(`flow-${key}`).setAttribute("stroke-width", String(Math.max(1.2, (pct / 100) * 18).toFixed(1)));
       const pulse = $(`pulse-${key}`);
       if (pulse) {
         pulse.style.opacity = pct > 0 ? "0.95" : "0";
-        const speed = Math.max(0.75, 2.8 - (pct / 100) * 1.9);
-        pulse.style.setProperty("--dur", `${speed.toFixed(2)}s`);
+        pulse.style.setProperty("--dur", `${Math.max(0.75, 2.8 - (pct / 100) * 1.9).toFixed(2)}s`);
       }
     };
-    setFlow("cache", cachePct);
-    setFlow("t1", pT1);
-    setFlow("t2", pT2);
-    setFlow("t3", pT3);
-    setFlow("t4", pT4);
+    setFlow("cache", m.pCache);
+    setFlow("t1", m.pT1);
+    setFlow("t2", m.pT2);
+    setFlow("t3", m.pT3);
+    setFlow("t4", m.pT4);
 
-    const frontierCost = volK * COST_1K_CALLS.t3;
-    const routedCost =
-      volK *
-      ((cachePct * COST_1K_CALLS.cache +
-        pT1 * COST_1K_CALLS.t1 +
-        pT2 * COST_1K_CALLS.t2 +
-        pT3 * COST_1K_CALLS.t3 +
-        pT4 * COST_1K_CALLS.t4) /
-        100);
-    const savedPct = frontierCost > 0 ? Math.max(0, Math.round((1 - routedCost / frontierCost) * 100)) : 0;
-
-    $("rSavingsPct").textContent = `${savedPct}% saved`;
-    $("rCascadeCost").textContent = `Routed: $${Math.round(routedCost).toLocaleString()} / mo`;
-    $("rFrontierCost").textContent = `All-frontier: $${Math.round(frontierCost).toLocaleString()} / mo`;
+    $("rSavingsPct").textContent = STATE.frozen ? "HALTED" : `${m.savedPct}% saved`;
+    $("rCascadeCost").textContent = STATE.frozen ? "Routed: $0 / mo" : `Routed: $${Math.round(m.routedCost).toLocaleString()} / mo`;
+    $("rFrontierCost").textContent = STATE.frozen ? "Freeze mode active" : `All-frontier: $${Math.round(m.frontierCost).toLocaleString()} / mo`;
   }
 
-  ["slComp", "slCache", "slVol"].forEach((id) => $(id).addEventListener("input", updateRouter));
-
   /* =========================================================================
-     03: Live SHA-256 MerkleAuditTree Visualizer — Deep Vault Theme
+     03: Live SHA-256 Merkle Tree — Hashes ACTUAL Upstream Decision Context!
      ========================================================================= */
-  const BASE_EVENTS = [
-    "E0:SessionStart",
-    "E1:IntentDraft",
-    "E2:ArchonT2Gate",
-    "E3:CouncilVote",
-    "E4:RouterSelect",
-    "E5:PolicyCheck",
-    "E6:SandboxRun",
-    "E7:AnchorCommit",
-  ];
-  let selectedLeaf = 2;
-  let tamperedLeaf = null;
+  function buildLiveEvents(tier, info, m) {
+    return [
+      "E0:SessionStart",
+      `E1:Intent(${STATE.imp}x${STATE.rev})`,
+      `E2:Archon(${STATE.frozen ? "FREEZE" : tier})`,
+      `E3:Council(${STATE.frozen ? "0" : info.agents.length}ag)`,
+      `E4:Router(${m.topTier}/$${Math.round(m.routedCost)})`,
+      `E5:Policy(${STATE.frozen ? "BLOCKED" : "PASS"})`,
+      `E6:Sandbox(vol=${STATE.volK}k)`,
+      "E7:AnchorCommit",
+    ];
+  }
 
   function fallbackHash(str) {
     let h1 = 0x811c9dc5;
@@ -217,13 +274,14 @@
   }
 
   function isTamperedNode(level, idx) {
-    if (tamperedLeaf === null) return false;
-    return Math.floor(tamperedLeaf / Math.pow(2, level)) === idx;
+    if (STATE.tamperedLeaf === null) return false;
+    return Math.floor(STATE.tamperedLeaf / Math.pow(2, level)) === idx;
   }
 
-  async function renderMerkle() {
-    const cleanTree = await computeTree(BASE_EVENTS);
-    const activeEvents = BASE_EVENTS.map((e, i) => (i === tamperedLeaf ? `${e}[TAMPERED]` : e));
+  async function renderMerkle(tier, info, m) {
+    const baseEvents = buildLiveEvents(tier, info, m);
+    const cleanTree = await computeTree(baseEvents);
+    const activeEvents = baseEvents.map((e, i) => (i === STATE.tamperedLeaf ? `${e}[TAMPERED]` : e));
     const tree = await computeTree(activeEvents);
 
     const svg = $("merkleSvg");
@@ -245,7 +303,7 @@
 
     const pathSet = new Set();
     const sibSteps = [];
-    let cur = selectedLeaf;
+    let cur = STATE.selectedLeaf;
     for (let lvl = 0; lvl < 3; lvl++) {
       pathSet.add(`${lvl}:${cur}`);
       const sib = cur % 2 === 0 ? cur + 1 : cur - 1;
@@ -288,7 +346,7 @@
         g.appendChild(mk("text", { x: pt.x, y: pt.y - 3, "text-anchor": "middle", fill: "#0f172a", "font-family": "JetBrains Mono, monospace", "font-size": 9.5, "font-weight": 700 }, label));
         g.appendChild(mk("text", { x: pt.x, y: pt.y + 10, "text-anchor": "middle", fill: bad ? "#be123c" : "#475569", "font-family": "JetBrains Mono, monospace", "font-size": 8.5 }, hShort));
         if (lvl === 0) {
-          g.addEventListener("click", () => { selectedLeaf = i; renderMerkle(); });
+          g.addEventListener("click", () => { STATE.selectedLeaf = i; renderAll(); });
         }
         svg.appendChild(g);
       }
@@ -297,12 +355,13 @@
     const expectedRoot = cleanTree[3][0];
     const currentRoot = tree[3][0];
     const valid = expectedRoot === currentRoot;
-    $("merkleSelTitle").textContent = `Proof for ${BASE_EVENTS[selectedLeaf]}`;
+    $("merkleSelTitle").textContent = `Proof for ${baseEvents[STATE.selectedLeaf]}`;
     const lines = [
-      `leaf_hash:     ${tree[0][selectedLeaf].slice(0, 24)}…`,
+      `leaf_payload:  ${activeEvents[STATE.selectedLeaf]}`,
+      `leaf_hash:     ${tree[0][STATE.selectedLeaf].slice(0, 24)}…`,
       `expected_root: ${expectedRoot.slice(0, 24)}…`,
       `current_root:  ${currentRoot.slice(0, 24)}…`,
-      `status:        ${valid ? "VERIFIED ✓ (root matches anchor)" : "MISMATCH ✗ (tamper cascaded to root!)"}`,
+      `status:        ${valid ? "VERIFIED ✓ (root matches live state)" : "MISMATCH ✗ (tamper cascaded to root!)"}`,
       "",
       "MerkleInclusionProof.path:",
       ...sibSteps.map((s, idx) => `  [${idx}] ${s.position.padEnd(5)} sibling=${s.hash.slice(0, 20)}…`),
@@ -311,14 +370,70 @@
     box.textContent = lines.join("\n");
     box.style.borderColor = valid ? "#e2e8f0" : "#fecdd3";
     box.style.borderLeftColor = valid ? "#047857" : "#be123c";
+
+    $("lgValMerkle").textContent = valid ? `OK · ${currentRoot.slice(0, 8)}…` : "MISMATCH ✗";
+    $("lgNodeMerkle").className = `lg-node ${valid ? "is-ok" : "is-fail"}`;
   }
 
-  $("tamperLeafBtn").addEventListener("click", () => { tamperedLeaf = selectedLeaf; renderMerkle(); });
-  $("resetMerkleBtn").addEventListener("click", () => { tamperedLeaf = null; renderMerkle(); });
+  function renderAll() {
+    const tier = calculateTier(STATE.imp, STATE.rev);
+    const info = TIER_INFO[tier];
+    const m = computeRouterMetrics(tier, info);
+    latestMetrics = m;
+
+    renderArchon(tier, info);
+    renderRouter(tier, info, m);
+    renderMerkle(tier, info, m);
+
+    const shortImp = STATE.imp.replace("cross_module", "CROSS_MOD").replace("system_wide", "SYS_WIDE").toUpperCase();
+    $("lgValArchon").textContent = STATE.frozen ? "FROZEN" : `${tier} · ${shortImp}`;
+    $("lgNodeArchon").className = `lg-node ${STATE.frozen ? "is-fail" : tier === "T3" ? "is-warn" : "is-info"}`;
+
+    $("lgValCouncil").textContent = STATE.frozen ? "0 active" : `${info.agents.length} ag (${(STATE.syncTier ? info.tokenMult : 1).toFixed(1)}× tok)`;
+    $("lgNodeCouncil").className = `lg-node ${STATE.frozen ? "is-fail" : info.agents.length === 3 ? "is-info" : "is-ok"}`;
+
+    $("lgValRouter").textContent = STATE.frozen ? "HALTED ($0)" : `$${Math.round(m.routedCost).toLocaleString()}/mo (${m.savedPct}% off)`;
+    $("lgNodeRouter").className = `lg-node ${STATE.frozen ? "is-fail" : m.savedPct >= 65 ? "is-ok" : "is-warn"}`;
+
+    ["lgNodeArchon", "lgNodeCouncil", "lgNodeRouter", "lgNodeMerkle"].forEach(pulseLinkNode);
+  }
 
   /* =========================================================================
-     04: Dialog & Quick Start Tabs
+     Event Wiring
      ========================================================================= */
+  document.querySelectorAll(".p-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const p = PRESETS[b.dataset.preset];
+      if (!p) return;
+      STATE.frozen = false;
+      STATE.imp = p.imp;
+      STATE.rev = p.rev;
+      STATE.comp = p.comp;
+      STATE.cachePct = p.cachePct;
+      STATE.tamperedLeaf = null;
+      $("freezeBtn").setAttribute("aria-pressed", "false");
+      $("freezeBtn").textContent = "activate_freeze()";
+      document.querySelectorAll(".p-btn").forEach((x) => x.classList.toggle("is-active", x === b));
+      renderAll();
+    });
+  });
+
+  $("freezeBtn").addEventListener("click", () => {
+    STATE.frozen = !STATE.frozen;
+    $("freezeBtn").setAttribute("aria-pressed", String(STATE.frozen));
+    $("freezeBtn").textContent = STATE.frozen ? "deactivate_freeze()" : "activate_freeze()";
+    renderAll();
+  });
+
+  $("syncTierBtn").addEventListener("click", () => { STATE.syncTier = !STATE.syncTier; renderAll(); });
+  $("slComp").addEventListener("input", (e) => { STATE.comp = Number(e.target.value); renderAll(); });
+  $("slCache").addEventListener("input", (e) => { STATE.cachePct = Number(e.target.value); renderAll(); });
+  $("slVol").addEventListener("input", (e) => { STATE.volK = Number(e.target.value); renderAll(); });
+  $("slOutTok").addEventListener("input", (e) => { STATE.outTok = Number(e.target.value); renderAll(); });
+
+  $("tamperLeafBtn").addEventListener("click", () => { STATE.tamperedLeaf = STATE.selectedLeaf; renderAll(); });
+  $("resetMerkleBtn").addEventListener("click", () => { STATE.tamperedLeaf = null; renderAll(); });
+
   const dlg = $("archDialog");
   const openDlg = () => { if (dlg && typeof dlg.showModal === "function") dlg.showModal(); };
   $("openArchBtn").addEventListener("click", openDlg);
@@ -326,8 +441,7 @@
   $("bentoDiagramsBtn").addEventListener("click", openDlg);
   dlg.addEventListener("click", (e) => {
     const r = dlg.getBoundingClientRect();
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    if (!inside) dlg.close();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
   });
 
   const QS = {
@@ -365,9 +479,7 @@ npm run compile # Webpack bundle out/extension.js`,
     setTimeout(() => { b.textContent = "Copy"; }, 1300);
   });
 
-  /* =========================================================================
-     05: Modern Motion & Chrome (Zero Scroll-Height Mutation!)
-     ========================================================================= */
+  /* Subtle scroll chrome */
   const barEl = $("readProgress");
   let scrollRaf = 0;
   const updateScrollChrome = () => {
@@ -376,16 +488,12 @@ npm run compile # Webpack bundle out/extension.js`,
     if (barEl) barEl.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4)})`;
     const probe = window.scrollY + 140;
     let activeId = "";
-    document.querySelectorAll("main section[id]").forEach((sec) => {
-      if (sec.offsetTop <= probe) activeId = sec.id;
-    });
+    document.querySelectorAll("main section[id]").forEach((sec) => { if (sec.offsetTop <= probe) activeId = sec.id; });
     document.querySelectorAll(".nav-links a[href^='#']").forEach((a) => {
       a.classList.toggle("is-current", a.getAttribute("href") === `#${activeId}`);
     });
   };
-  window.addEventListener("scroll", () => {
-    if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollChrome);
-  }, { passive: true });
+  window.addEventListener("scroll", () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollChrome); }, { passive: true });
   window.addEventListener("resize", updateScrollChrome, { passive: true });
 
   document.querySelectorAll("a[href^='#']").forEach((a) => {
@@ -399,7 +507,6 @@ npm run compile # Webpack bundle out/extension.js`,
     });
   });
 
-  // Pointer spotlight tracking on ledger & atlas cards
   document.querySelectorAll(".ledger-cell, .spotlight").forEach((el) => {
     el.addEventListener("pointermove", (e) => {
       const r = el.getBoundingClientRect();
@@ -408,17 +515,14 @@ npm run compile # Webpack bundle out/extension.js`,
     });
   });
 
-  // Subtle one-shot count-up on hero ledger numbers
   if (!reducedMotion) {
     document.querySelectorAll(".count-up").forEach((el) => {
       const target = Number(el.dataset.target);
       const comma = el.dataset.fmt === "comma";
       const t0 = performance.now();
-      const dur = 680;
       const step = (now) => {
-        const p = Math.min(1, (now - t0) / dur);
-        const eased = 1 - Math.pow(1 - p, 3);
-        const val = Math.round(target * eased);
+        const p = Math.min(1, (now - t0) / 680);
+        const val = Math.round(target * (1 - Math.pow(1 - p, 3)));
         el.textContent = comma ? val.toLocaleString() : String(val);
         if (p < 1) requestAnimationFrame(step);
       };
@@ -426,7 +530,6 @@ npm run compile # Webpack bundle out/extension.js`,
     });
   }
 
-  // One-shot IntersectionObserver reveals (never hides on scroll up!)
   if (!reducedMotion && "IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => {
@@ -442,10 +545,7 @@ npm run compile # Webpack bundle out/extension.js`,
     });
   }
 
-  /* Initial Render */
-  renderArchon();
-  updateRouter();
-  renderMerkle();
+  renderAll();
   renderQs();
   updateScrollChrome();
 })();
