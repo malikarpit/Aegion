@@ -48,6 +48,8 @@ yarn-error.log*
 .yarn/cache
 .pnp.*
 package-lock.json
+!aegion-frontend/package-lock.json
+!aegion-vscode/package-lock.json
 
 # VS Code extension test runner (downloads entire VS Code binary ~500MB)
 .vscode-test/
