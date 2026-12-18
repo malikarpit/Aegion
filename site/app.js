@@ -263,7 +263,7 @@
         const onPath = pathSet.has(`${lvl}:${i}`);
         svg.appendChild(mk("line", {
           x1: a.x, y1: a.y - 16, x2: b.x, y2: b.y + 16,
-          stroke: bad ? "#fb7185" : onPath ? "#7dd3fc" : "rgba(255,255,255,0.16)",
+          stroke: bad ? "#be123c" : onPath ? "#0369a1" : "rgba(15,23,42,0.16)",
           "stroke-width": bad || onPath ? 2.4 : 1.2,
         }));
       }
@@ -281,12 +281,12 @@
         const hShort = tree[lvl][i].slice(0, lvl === 3 ? 10 : 6);
         g.appendChild(mk("rect", {
           x: pt.x - w / 2, y: pt.y - 16, width: w, height: 32, rx: 6,
-          fill: bad ? "#3b121f" : onPath ? "#122b44" : isSib ? "#0f2e25" : "#121c33",
-          stroke: bad ? "#fb7185" : onPath ? "#7dd3fc" : isSib ? "#34d399" : "rgba(255,255,255,0.22)",
+          fill: bad ? "#fff1f2" : onPath ? "#eff6ff" : isSib ? "#ecfdf5" : "#ffffff",
+          stroke: bad ? "#be123c" : onPath ? "#0369a1" : isSib ? "#047857" : "#cbd5e1",
           "stroke-width": bad || onPath || isSib ? 1.8 : 1.1,
         }));
-        g.appendChild(mk("text", { x: pt.x, y: pt.y - 3, "text-anchor": "middle", fill: "#f8fafc", "font-family": "JetBrains Mono, monospace", "font-size": 9.5, "font-weight": 700 }, label));
-        g.appendChild(mk("text", { x: pt.x, y: pt.y + 10, "text-anchor": "middle", fill: bad ? "#fda4af" : "#b3c0d4", "font-family": "JetBrains Mono, monospace", "font-size": 8.5 }, hShort));
+        g.appendChild(mk("text", { x: pt.x, y: pt.y - 3, "text-anchor": "middle", fill: "#0f172a", "font-family": "JetBrains Mono, monospace", "font-size": 9.5, "font-weight": 700 }, label));
+        g.appendChild(mk("text", { x: pt.x, y: pt.y + 10, "text-anchor": "middle", fill: bad ? "#be123c" : "#475569", "font-family": "JetBrains Mono, monospace", "font-size": 8.5 }, hShort));
         if (lvl === 0) {
           g.addEventListener("click", () => { selectedLeaf = i; renderMerkle(); });
         }
@@ -309,7 +309,8 @@
     ];
     const box = $("merkleProofBox");
     box.textContent = lines.join("\n");
-    box.style.borderColor = valid ? "rgba(52,211,153,0.45)" : "rgba(251,113,133,0.8)";
+    box.style.borderColor = valid ? "#e2e8f0" : "#fecdd3";
+    box.style.borderLeftColor = valid ? "#047857" : "#be123c";
   }
 
   $("tamperLeafBtn").addEventListener("click", () => { tamperedLeaf = selectedLeaf; renderMerkle(); });
@@ -398,8 +399,8 @@ npm run compile # Webpack bundle out/extension.js`,
     });
   });
 
-  // Pointer spotlight tracking on dark ledger cells & atlas cards
-  document.querySelectorAll(".ledger-cell, .spotlight").forEach((el) => {
+  // Pointer spotlight tracking on atlas cards
+  document.querySelectorAll(".spotlight").forEach((el) => {
     el.addEventListener("pointermove", (e) => {
       const r = el.getBoundingClientRect();
       el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
