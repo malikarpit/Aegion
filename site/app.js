@@ -1,16 +1,9 @@
-/* Aegion Spatial Bento Showcase — Interactive Client Engine */
+/* Aegion v6 — Interactive Architectural Control Plane Engine */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-
-  const runTransition = (fn) => {
-    if (typeof document.startViewTransition === "function") {
-      document.startViewTransition(fn);
-    } else {
-      fn();
-    }
-  };
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* =========================================================================
      01: Exact Archon T0-T3 Governance Matrix (decision_intent.py:144-162)
@@ -28,8 +21,15 @@
   const TIER_INFO = {
     T0: { title: "T0 · Auto-Approved", color: "#047857", agents: ["qa"], note: "Trivial & easily reversible: automated policy pass with single QA verification.", quorum: "1 agent (QA)" },
     T1: { title: "T1 · User-Approved", color: "#0369a1", agents: ["arch", "qa"], note: "Local scope: user confirmation required with Architect + QA advisory checks.", quorum: "2 agents (Arch + QA)" },
-    T2: { title: "T2 · Architect-Approved", color: "#4f46e5", agents: ["arch", "sec", "qa"], note: "Cross-module impact: full LangGraph council deliberation + invariant checks.", quorum: "3 agents (Full Council)" },
+    T2: { title: "T2 · Architect-Approved", color: "#4338ca", agents: ["arch", "sec", "qa"], note: "Cross-module impact: full LangGraph council deliberation + invariant checks.", quorum: "3 agents (Full Council)" },
     T3: { title: "T3 · Team-Approved", color: "#be123c", agents: ["arch", "sec", "qa"], note: "System-wide, external, or irreversible: team quorum + Merkle-anchored evidence required.", quorum: "3 agents + Human Quorum" },
+  };
+
+  const PRESETS = {
+    typo: { imp: "trivial", rev: "trivial" },
+    local: { imp: "local", rev: "easy" },
+    auth: { imp: "cross_module", rev: "moderate" },
+    db: { imp: "system_wide", rev: "irreversible" },
   };
 
   let selImp = "cross_module";
@@ -50,11 +50,10 @@
         btn.setAttribute("role", "gridcell");
         btn.setAttribute("aria-label", `${imp} x ${rev} = ${tier}`);
         btn.addEventListener("click", () => {
-          runTransition(() => {
-            selImp = imp;
-            selRev = rev;
-            renderArchon();
-          });
+          selImp = imp;
+          selRev = rev;
+          document.querySelectorAll(".p-btn").forEach((x) => x.classList.remove("is-active"));
+          renderArchon();
         });
         mx.appendChild(btn);
       });
@@ -69,10 +68,14 @@
     $("hubTierTxt").textContent = frozen ? "LOCK" : tier;
     $("hubSubTxt").textContent = frozen ? "FREEZE MODE" : "ARCHON GATE";
     $("hubPoly").setAttribute("stroke", col);
+    $("hubPulseRing").setAttribute("stroke", col);
+    $("hubPulseRing").style.display = frozen ? "none" : "inline";
 
     ["arch", "sec", "qa"].forEach((k) => {
       const active = !frozen && info.agents.includes(k);
-      $(`arc-${k}`).setAttribute("stroke-opacity", active ? "1" : "0.14");
+      const arc = $(`arc-${k}`);
+      arc.setAttribute("stroke-opacity", active ? "1" : "0.14");
+      arc.classList.toggle("is-active", active);
       $(`node-${k}`).setAttribute("opacity", active ? "1" : "0.3");
     });
 
@@ -81,26 +84,36 @@
       : info.note;
   }
 
-  $("freezeBtn").addEventListener("click", () => {
-    runTransition(() => {
-      frozen = !frozen;
-      $("freezeBtn").setAttribute("aria-pressed", String(frozen));
-      $("freezeBtn").textContent = frozen ? "deactivate_freeze()" : "activate_freeze()";
+  document.querySelectorAll(".p-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const p = PRESETS[b.dataset.preset];
+      if (!p) return;
+      frozen = false;
+      $("freezeBtn").setAttribute("aria-pressed", "false");
+      $("freezeBtn").textContent = "activate_freeze()";
+      selImp = p.imp;
+      selRev = p.rev;
+      document.querySelectorAll(".p-btn").forEach((x) => x.classList.toggle("is-active", x === b));
       renderArchon();
     });
+  });
+
+  $("freezeBtn").addEventListener("click", () => {
+    frozen = !frozen;
+    $("freezeBtn").setAttribute("aria-pressed", String(frozen));
+    $("freezeBtn").textContent = frozen ? "deactivate_freeze()" : "activate_freeze()";
+    renderArchon();
   });
 
   /* =========================================================================
      02: FrugalGPT 4-Tier Cascade (exact model_router.py pricing per 1M tokens)
      ========================================================================= */
-  // Blended cost per 1,000 calls assuming 1,000 input tokens + 500 output tokens each:
-  // cost/call = (in_price + 0.5 * out_price) / 1000
   const COST_1K_CALLS = {
     cache: 0.0,
-    t1: 0.22, // avg blend of Ollama ($0) + gpt-4.1-nano / gemini-2.0-flash ($0.30/1k)
-    t2: 1.01, // blend of deepseek-chat ($0.82/1k) & gpt-4.1-mini ($1.20/1k)
-    t3: 6.00, // gpt-4.1 ($2.00 in, $8.00 out -> $6.00/1k calls)
-    t4: 4.65, // o4-mini ($3.30/1k) & o3 ($6.00/1k) blend
+    t1: 0.22,
+    t2: 1.01,
+    t3: 6.00,
+    t4: 4.65,
   };
 
   function updateRouter() {
@@ -125,15 +138,21 @@
     const pT2 = Math.round((rem * t2Share * scale) / 100);
     const pT1 = Math.max(0, rem - pT2 - pT3 - pT4);
 
-    const setFlow = (id, pctId, pct) => {
-      $(pctId).textContent = `${pct}%`;
-      $(id).setAttribute("stroke-width", String(Math.max(1.2, (pct / 100) * 16).toFixed(1)));
+    const setFlow = (key, pct) => {
+      $(`pct-${key}`).textContent = `${pct}%`;
+      $(`flow-${key}`).setAttribute("stroke-width", String(Math.max(1.5, (pct / 100) * 18).toFixed(1)));
+      const pulse = $(`pulse-${key}`);
+      if (pulse) {
+        pulse.style.opacity = pct > 0 ? "0.95" : "0";
+        const speed = Math.max(0.75, 2.8 - (pct / 100) * 1.9);
+        pulse.style.setProperty("--dur", `${speed.toFixed(2)}s`);
+      }
     };
-    setFlow("flow-cache", "pct-cache", cachePct);
-    setFlow("flow-t1", "pct-t1", pT1);
-    setFlow("flow-t2", "pct-t2", pT2);
-    setFlow("flow-t3", "pct-t3", pT3);
-    setFlow("flow-t4", "pct-t4", pT4);
+    setFlow("cache", cachePct);
+    setFlow("t1", pT1);
+    setFlow("t2", pT2);
+    setFlow("t3", pT3);
+    setFlow("t4", pT4);
 
     const frontierCost = volK * COST_1K_CALLS.t3;
     const routedCost =
@@ -154,7 +173,7 @@
   ["slComp", "slCache", "slVol"].forEach((id) => $(id).addEventListener("input", updateRouter));
 
   /* =========================================================================
-     03: Live SHA-256 MerkleAuditTree Visualizer (merkle_audit.py)
+     03: Live SHA-256 MerkleAuditTree Visualizer — Deep Vault Theme
      ========================================================================= */
   const BASE_EVENTS = [
     "E0:SessionStart",
@@ -224,7 +243,6 @@
       return Array.from({ length: count }, (_, i) => ({ x: 20 + step * i + step / 2, y: yLevels[lvl] }));
     });
 
-    // Determine proof path indices & sibling steps for selectedLeaf
     const pathSet = new Set();
     const sibSteps = [];
     let cur = selectedLeaf;
@@ -236,7 +254,6 @@
     }
     pathSet.add("3:0");
 
-    // Edges
     for (let lvl = 0; lvl < 3; lvl++) {
       for (let i = 0; i < coords[lvl].length; i++) {
         const p = Math.floor(i / 2);
@@ -246,13 +263,12 @@
         const onPath = pathSet.has(`${lvl}:${i}`);
         svg.appendChild(mk("line", {
           x1: a.x, y1: a.y - 16, x2: b.x, y2: b.y + 16,
-          stroke: bad ? "#be123c" : onPath ? "#0369a1" : "rgba(15,23,42,0.16)",
+          stroke: bad ? "#fb7185" : onPath ? "#7dd3fc" : "rgba(255,255,255,0.16)",
           "stroke-width": bad || onPath ? 2.4 : 1.2,
         }));
       }
     }
 
-    // Nodes
     for (let lvl = 0; lvl < 4; lvl++) {
       for (let i = 0; i < coords[lvl].length; i++) {
         const pt = coords[lvl][i];
@@ -264,13 +280,13 @@
         const label = lvl === 0 ? `E${i}` : lvl === 3 ? "ROOT" : `H${lvl}.${i}`;
         const hShort = tree[lvl][i].slice(0, lvl === 3 ? 10 : 6);
         g.appendChild(mk("rect", {
-          x: pt.x - w / 2, y: pt.y - 16, width: w, height: 32, rx: 7,
-          fill: bad ? "#ffe4e6" : onPath ? "#e0f2fe" : isSib ? "#ecfdf5" : "#ffffff",
-          stroke: bad ? "#be123c" : onPath ? "#0369a1" : isSib ? "#047857" : "rgba(15,23,42,0.18)",
+          x: pt.x - w / 2, y: pt.y - 16, width: w, height: 32, rx: 6,
+          fill: bad ? "#3b121f" : onPath ? "#122b44" : isSib ? "#0f2e25" : "#121c33",
+          stroke: bad ? "#fb7185" : onPath ? "#7dd3fc" : isSib ? "#34d399" : "rgba(255,255,255,0.22)",
           "stroke-width": bad || onPath || isSib ? 1.8 : 1.1,
         }));
-        g.appendChild(mk("text", { x: pt.x, y: pt.y - 3, "text-anchor": "middle", fill: "#0f172a", "font-family": "JetBrains Mono, monospace", "font-size": 9.5, "font-weight": 700 }, label));
-        g.appendChild(mk("text", { x: pt.x, y: pt.y + 10, "text-anchor": "middle", fill: bad ? "#be123c" : "#475569", "font-family": "JetBrains Mono, monospace", "font-size": 8.5 }, hShort));
+        g.appendChild(mk("text", { x: pt.x, y: pt.y - 3, "text-anchor": "middle", fill: "#f8fafc", "font-family": "JetBrains Mono, monospace", "font-size": 9.5, "font-weight": 700 }, label));
+        g.appendChild(mk("text", { x: pt.x, y: pt.y + 10, "text-anchor": "middle", fill: bad ? "#fda4af" : "#b3c0d4", "font-family": "JetBrains Mono, monospace", "font-size": 8.5 }, hShort));
         if (lvl === 0) {
           g.addEventListener("click", () => { selectedLeaf = i; renderMerkle(); });
         }
@@ -293,21 +309,20 @@
     ];
     const box = $("merkleProofBox");
     box.textContent = lines.join("\n");
-    box.style.borderColor = valid ? "rgba(4,120,87,0.5)" : "rgba(190,18,60,0.65)";
+    box.style.borderColor = valid ? "rgba(52,211,153,0.45)" : "rgba(251,113,133,0.8)";
   }
 
   $("tamperLeafBtn").addEventListener("click", () => { tamperedLeaf = selectedLeaf; renderMerkle(); });
   $("resetMerkleBtn").addEventListener("click", () => { tamperedLeaf = null; renderMerkle(); });
 
   /* =========================================================================
-     04: Native Light-Dismiss <dialog> & Quick Start Tabs
+     04: Dialog & Quick Start Tabs
      ========================================================================= */
   const dlg = $("archDialog");
   const openDlg = () => { if (dlg && typeof dlg.showModal === "function") dlg.showModal(); };
   $("openArchBtn").addEventListener("click", openDlg);
   $("heroDiagramsBtn").addEventListener("click", openDlg);
   $("bentoDiagramsBtn").addEventListener("click", openDlg);
-  // Backdrop click fallback for browsers without closedby="any"
   dlg.addEventListener("click", (e) => {
     const r = dlg.getBoundingClientRect();
     const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
@@ -349,9 +364,87 @@ npm run compile # Webpack bundle out/extension.js`,
     setTimeout(() => { b.textContent = "Copy"; }, 1300);
   });
 
+  /* =========================================================================
+     05: Modern Motion & Chrome (Zero Scroll-Height Mutation!)
+     ========================================================================= */
+  const barEl = $("readProgress");
+  let scrollRaf = 0;
+  const updateScrollChrome = () => {
+    scrollRaf = 0;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (barEl) barEl.style.transform = `scaleX(${Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4)})`;
+    const probe = window.scrollY + 140;
+    let activeId = "";
+    document.querySelectorAll("main section[id]").forEach((sec) => {
+      if (sec.offsetTop <= probe) activeId = sec.id;
+    });
+    document.querySelectorAll(".nav-links a[href^='#']").forEach((a) => {
+      a.classList.toggle("is-current", a.getAttribute("href") === `#${activeId}`);
+    });
+  };
+  window.addEventListener("scroll", () => {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollChrome);
+  }, { passive: true });
+  window.addEventListener("resize", updateScrollChrome, { passive: true });
+
+  document.querySelectorAll("a[href^='#']").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const id = a.getAttribute("href").slice(1);
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+      history.replaceState(null, "", `#${id}`);
+    });
+  });
+
+  // Pointer spotlight tracking on dark ledger cells & atlas cards
+  document.querySelectorAll(".ledger-cell, .spotlight").forEach((el) => {
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
+      el.style.setProperty("--my", `${(e.clientY - r.top).toFixed(0)}px`);
+    });
+  });
+
+  // Subtle one-shot count-up on hero ledger numbers
+  if (!reducedMotion) {
+    document.querySelectorAll(".count-up").forEach((el) => {
+      const target = Number(el.dataset.target);
+      const comma = el.dataset.fmt === "comma";
+      const t0 = performance.now();
+      const dur = 680;
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = Math.round(target * eased);
+        el.textContent = comma ? val.toLocaleString() : String(val);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  // One-shot IntersectionObserver reveals (never hides on scroll up!)
+  if (!reducedMotion && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add("is-visible");
+        en.target.classList.remove("reveal-wait");
+        io.unobserve(en.target);
+      });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".reveal-card").forEach((card) => {
+      if (card.getBoundingClientRect().top > window.innerHeight * 0.95) card.classList.add("reveal-wait");
+      io.observe(card);
+    });
+  }
+
   /* Initial Render */
   renderArchon();
   updateRouter();
   renderMerkle();
   renderQs();
+  updateScrollChrome();
 })();
