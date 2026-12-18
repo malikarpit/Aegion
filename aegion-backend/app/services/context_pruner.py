@@ -360,7 +360,7 @@ class ContextPruner:
 
                 # Check for keywords
                 if any(kw in sentence.lower() for kw in _IMPORTANT_KEYWORDS):
-                    s_hash = hashlib.md5(sentence[:50].encode()).hexdigest()[:8]
+                    s_hash = hashlib.md5(sentence[:50].encode(), usedforsecurity=False).hexdigest()[:8]
                     if s_hash not in seen_hashes:
                         seen_hashes.add(s_hash)
                         key_points.append(sentence[:120])

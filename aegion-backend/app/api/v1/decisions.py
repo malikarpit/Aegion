@@ -45,9 +45,8 @@ async def list_decisions(
     """
     List recent decisions for dashboard.
     """
-    from ...services.noesis.graph_service import GraphService
-    # Todo: dependency injection
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service
+    _graph_service = get_shared_graph_service()
     
     workspace_id = x_workspace_id or "default"
     
@@ -86,7 +85,8 @@ async def supersede_decision(
         raise HTTPException(status_code=403, detail=str(e))
         
     # Verify new_proposal_id exists and is APPROVED
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service
+    _graph_service = get_shared_graph_service()
     proposal_node = await _graph_service.get_proposal(request.new_proposal_id)
     if not proposal_node:
         raise HTTPException(status_code=404, detail=f"Proposal {request.new_proposal_id} not found")
@@ -151,7 +151,8 @@ async def get_decision_graph(
     """
     Get the full ADR graph for visualization.
     """
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service
+    _graph_service = get_shared_graph_service()
     return await _graph_service.get_adr_graph(x_workspace_id)
 
 @router.get("/{decision_id}/lineage", response_model=List[DecisionLineage])

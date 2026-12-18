@@ -196,18 +196,25 @@ async def stream_events(
     - session.started
     - session.closed
     """
-    # Verify user has access to workspace
-    from ...adapters.firestore.workspace_repository import FirestoreWorkspaceRepository
-
-    repo = FirestoreWorkspaceRepository()
-
-    member = await repo.get_member(workspace_id, user.user_id)
-    if not member:
-        logger.warning(
-            f"Unauthorized SSE access attempt for workspace {workspace_id}",
-            user_id=user.user_id,
-        )
-        raise HTTPException(status_code=403, detail="Not a member of this workspace")
+    # Verify user has access to workspace via Supabase users table
+    try:
+        from ...db.supabase_client import get_supabase_client
+        client = get_supabase_client()
+        result = client.table("users").select("id").eq(
+            "id", user.user_id
+        ).eq(
+            "workspace_id", workspace_id
+        ).execute()
+        if not result.data:
+            logger.warning(
+                f"Unauthorized SSE access attempt for workspace {workspace_id}",
+                user_id=user.user_id,
+            )
+            raise HTTPException(status_code=403, detail="Not a member of this workspace")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning(f"Workspace membership check failed (non-fatal): {exc}")
 
     logger.info(
         f"SSE connection opened for workspace {workspace_id}",

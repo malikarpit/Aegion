@@ -1,11 +1,14 @@
 "use client";
 
-import { MOCK_STATS } from "@/lib/mock-data";
+import { useRiskScore } from "@/lib/hooks/useApi";
 import { ShieldAlert } from "lucide-react";
 
 export function RiskGauge() {
-    const score = MOCK_STATS.riskScore;
-    const cacheRate = MOCK_STATS.cacheHitRate;
+    const { data: risk, loading } = useRiskScore();
+
+    // Safe extraction from API response
+    const score = Math.round((risk?.score ?? risk?.risk_score ?? 0) * 100);
+    const activeAlerts = risk?.active_alerts ?? risk?.alert_count ?? 0;
 
     // Calculate arc for semicircle gauge
     const percentage = score / 100;
@@ -23,6 +26,10 @@ export function RiskGauge() {
         if (s < 60) return "Moderate";
         return "High Risk";
     };
+
+    if (loading) {
+        return <div className="glass-card-static p-6 h-56 skeleton" />;
+    }
 
     return (
         <div className="glass-card-static p-6">
@@ -74,11 +81,11 @@ export function RiskGauge() {
             {/* Extra metrics */}
             <div className="grid grid-cols-2 gap-3 mt-4">
                 <div className="bg-white/[0.02] rounded-lg p-3 text-center">
-                    <p className="text-lg font-bold text-white">{cacheRate}%</p>
-                    <p className="text-[10px] text-slate-500 uppercase">Cache Hit Rate</p>
+                    <p className="text-lg font-bold text-white">{risk?.trend ?? "stable"}</p>
+                    <p className="text-[10px] text-slate-500 uppercase">Trend</p>
                 </div>
                 <div className="bg-white/[0.02] rounded-lg p-3 text-center">
-                    <p className="text-lg font-bold text-white">2</p>
+                    <p className="text-lg font-bold text-white">{activeAlerts}</p>
                     <p className="text-[10px] text-slate-500 uppercase">Active Alerts</p>
                 </div>
             </div>

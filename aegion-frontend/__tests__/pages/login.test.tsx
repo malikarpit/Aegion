@@ -17,7 +17,7 @@ describe('Login Page', () => {
     render(<LoginPage />);
     expect(screen.getByText('Aegion')).toBeInTheDocument();
     expect(screen.getByText('AI Governance Control Plane')).toBeInTheDocument();
-    expect(screen.getByText('Continue with Google')).toBeInTheDocument();
+    expect(screen.getByText('Sign in with Email')).toBeInTheDocument();
   });
 
   it('toggles to email mode when Sign in with Email is clicked', () => {

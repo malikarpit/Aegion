@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from ...services.archon import get_archon, GovernanceError
 from ...core.security import AuthorityContext, get_current_user
 from ...core.logging import logger
+from ...core.lifecycle import enforce_session_transition
 # Import Domain Model and Port
 from ...domain.session import Session
 from ...ports.database import SessionRepositoryPort
@@ -116,6 +117,7 @@ async def start_session(
     # Check for existing active session and close it
     active_session = await repo.get_active_by_user(user.user_id)
     if active_session:
+        enforce_session_transition(active_session.session_id, active_session.status, "terminated")
         await repo.close_session(active_session.session_id)
         logger.info(f"Auto-closed previous session {active_session.session_id} for user {user.user_id}")
     
@@ -144,15 +146,19 @@ async def start_session(
     except Exception as e:
         logger.warning(f"Failed to register session ownership: {e}")
     
-    # Hydrate session with governance context from knowledge graph
-    from ...services.context_hydration import ContextHydrationService
-    from ...services.graph_provider import get_shared_graph_service
-    
-    hydration = ContextHydrationService(graph_service=get_shared_graph_service())
-    initial_context = await hydration.hydrate_session_context(
-        workspace_id=request.workspace_id,
-        limit=10
-    )
+    # Hydrate session with governance context from knowledge graph (best-effort)
+    initial_context = {}
+    try:
+        from ...services.context_hydration import ContextHydrationService
+        from ...services.graph_provider import get_shared_graph_service
+        
+        hydration = ContextHydrationService(graph_service=get_shared_graph_service())
+        initial_context = await hydration.hydrate_session_context(
+            workspace_id=request.workspace_id,
+            limit=10
+        )
+    except Exception as e:
+        logger.warning(f"Context hydration failed (non-fatal): {e}")
     
     logger.audit(
         action="SESSION_STARTED",
@@ -226,6 +232,9 @@ async def close_session(
         
     if session.owner_id != user.user_id and user.role != Role.ADMIN:
          raise HTTPException(status_code=403, detail="Not authorized to close this session")
+
+    # ── State Machine Enforcement ──
+    enforce_session_transition(session_id, session.status, "terminated")
 
     # Close session
     await repo.close_session(session_id)

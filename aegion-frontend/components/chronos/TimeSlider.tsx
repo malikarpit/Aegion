@@ -29,8 +29,8 @@ const TIER_COLORS: Record<string, string> = {
   T3: "var(--tier-3)",
 };
 
-function formatAge(ts: number): string {
-  const diff = Date.now() - ts;
+function formatAge(ts: number, now: number): string {
+  const diff = now - ts;
   const days = Math.floor(diff / 86400000);
   if (days > 30) return `${Math.floor(days / 30)}mo ago`;
   if (days > 0) return `${days}d ago`;
@@ -40,12 +40,13 @@ function formatAge(ts: number): string {
 }
 
 export function TimeSlider({ markers, selectedId, onChange }: TimeSliderProps) {
+  const [now] = useState(() => Date.now());
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
   const sorted = [...markers].sort((a, b) => a.timestamp - b.timestamp);
-  const minTs = sorted[0]?.timestamp ?? Date.now();
-  const maxTs = sorted[sorted.length - 1]?.timestamp ?? Date.now();
+  const minTs = sorted[0]?.timestamp ?? now;
+  const maxTs = sorted[sorted.length - 1]?.timestamp ?? now;
   const range = maxTs - minTs || 1;
 
   const selectedIdx = sorted.findIndex((m) => m.id === selectedId);
@@ -140,7 +141,7 @@ export function TimeSlider({ markers, selectedId, onChange }: TimeSliderProps) {
                       {marker.tier}
                     </span>
                     <span className="mono-data-sm" style={{ color: "var(--text-ghost)" }}>
-                      {formatAge(marker.timestamp)}
+                      {formatAge(marker.timestamp, now)}
                     </span>
                   </div>
                 </div>
@@ -153,7 +154,7 @@ export function TimeSlider({ markers, selectedId, onChange }: TimeSliderProps) {
       {/* Labels */}
       <div className="flex items-center justify-between mt-1">
         <span className="mono-data-sm" style={{ color: "var(--text-ghost)" }}>
-          {sorted[0] ? formatAge(sorted[0].timestamp) : "—"}
+          {sorted[0] ? formatAge(sorted[0].timestamp, now) : "—"}
         </span>
         <span className="mono-data-sm" style={{ color: "var(--text-ghost)" }}>Now</span>
       </div>

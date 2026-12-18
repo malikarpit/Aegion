@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Shield, AlertTriangle, TrendingUp, TrendingDown,
   Activity, Eye, ChevronRight, ArrowUpRight, ArrowDownRight,
@@ -32,10 +32,10 @@ const SEVERITY_COLORS: Record<string, string> = {
 };
 
 // Seed data
-const SEED_ALERTS: Alert[] = [
-  { id: "a-1", severity: "high", title: "Auth module velocity above threshold", description: "Rate of change in authentication module exceeds normal patterns. 14 modifications in 48h.", source: "Sentinel", timestamp: Date.now() - 900000, acknowledged: false },
-  { id: "a-2", severity: "medium", title: "Decision #40 confidence drifting", description: "Rate Limiting decision confidence has decreased from 0.78 to 0.72 over 48 hours.", source: "Chronos", timestamp: Date.now() - 3600000, acknowledged: false },
-  { id: "a-3", severity: "low", title: "Memory #91 stability degraded", description: "Infrastructure cost analysis memory marked as SHIFTING. Related decisions may need review.", source: "Memory", timestamp: Date.now() - 18000000, acknowledged: true },
+const getSeedAlerts = (now: number): Alert[] => [
+  { id: "a-1", severity: "high", title: "Auth module velocity above threshold", description: "Rate of change in authentication module exceeds normal patterns. 14 modifications in 48h.", source: "Sentinel", timestamp: now - 900000, acknowledged: false },
+  { id: "a-2", severity: "medium", title: "Decision #40 confidence drifting", description: "Rate Limiting decision confidence has decreased from 0.78 to 0.72 over 48 hours.", source: "Chronos", timestamp: now - 3600000, acknowledged: false },
+  { id: "a-3", severity: "low", title: "Memory #91 stability degraded", description: "Infrastructure cost analysis memory marked as SHIFTING. Related decisions may need review.", source: "Memory", timestamp: now - 18000000, acknowledged: true },
 ];
 
 const RISK_CONTRIBUTORS = [
@@ -47,7 +47,8 @@ const RISK_CONTRIBUTORS = [
 
 export default function RiskPage() {
   const { state } = useSystemContext();
-  const [alerts, setAlerts] = useState(SEED_ALERTS);
+  const [now] = useState(() => Date.now());
+  const [alerts, setAlerts] = useState(() => getSeedAlerts(now));
 
   const risk = state.risk;
   const riskColor =
@@ -181,7 +182,7 @@ export default function RiskPage() {
               <div className="flex items-center gap-3">
                 <span className="hud-label">{alert.source}</span>
                 <span className="mono-data-sm" style={{ color: "var(--text-ghost)" }}>
-                  {Math.round((Date.now() - alert.timestamp) / 60000)}m ago
+                  {Math.round((now - alert.timestamp) / 60000)}m ago
                 </span>
               </div>
             </div>

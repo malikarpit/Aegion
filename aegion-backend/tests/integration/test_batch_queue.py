@@ -3,7 +3,7 @@ E2E Integration Tests for Phase 82 Batch Processing Pipeline
 """
 
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.core.security import get_current_user, AuthorityContext
 
@@ -48,7 +48,7 @@ HEADERS = {
 @pytest.mark.asyncio
 async def test_enqueue_batch_job():
     """Phase 82: Ensure the enqueue API properly parses the priority and queues it."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Enqueue job
         res1 = await client.post("/api/v1/batch/enqueue", json={
             "query": "Refactor entire legacy module",
@@ -66,7 +66,7 @@ async def test_enqueue_batch_job():
 @pytest.mark.asyncio
 async def test_process_batch_jobs_ignores_future():
     """Phase 82: Manual trigger correctly runs ripe jobs and skips future jobs."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Post immediate
         await client.post("/api/v1/batch/enqueue", json={
             "query": "Immediate test query",

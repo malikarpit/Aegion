@@ -187,7 +187,7 @@ class InMemoryKnowledgeGraph(KnowledgeGraphPort):
         weight: float = 1.0
     ) -> GraphEdge:
         """Add an edge between nodes."""
-        edge_id = f"edge-{hashlib.md5(f'{source_id}-{target_id}-{edge_type}'.encode()).hexdigest()[:8]}"
+        edge_id = f"edge-{hashlib.md5(f'{source_id}-{target_id}-{edge_type}'.encode(), usedforsecurity=False).hexdigest()[:8]}"
         
         edge = GraphEdge(
             edge_id=edge_id,

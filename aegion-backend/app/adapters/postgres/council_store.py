@@ -231,6 +231,11 @@ class CouncilResultStore:
             logger.warning("CouncilResultStore: Supabase client unavailable")
             return None
 
+        from ...core.config import settings
+        if settings.STORAGE_MODE == "LOCAL":
+            logger.debug("CouncilResultStore: Skipping Supabase persistence in LOCAL mode")
+            return result_data
+
         try:
             import uuid as _uuid
             record = {

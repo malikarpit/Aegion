@@ -83,11 +83,14 @@ class TokenRevocationList:
             self._revoked_jtis[jti] = time.time()
             logger.info("Token revoked", extra={"jti": jti})
 
-    def revoke_user_tokens(self, user_id: str) -> None:
+    def revoke_user(self, user_id: str) -> None:
         """Revoke ALL tokens for a user (e.g., on password change, compromise)."""
         with self._lock:
             self._revoked_users[user_id] = time.time()
             logger.info("All tokens revoked for user", extra={"user_id": user_id})
+
+    # Alias for compatibility
+    revoke_user_tokens = revoke_user
 
     def is_revoked(self, jti: str, user_id: Optional[str] = None,
                    issued_at: Optional[float] = None) -> bool:
@@ -251,37 +254,54 @@ async def get_current_user(
 ) -> AuthorityContext:
     """
     FastAPI dependency to get current authenticated user.
-    
-    Enforces valid authentication and resolves role from workspace context.
+
+    In LOCAL mode (AEGION_AUTH_ADAPTER=mock) we verify our own HS256 JWT.
+    In production we delegate to Firebase.
     """
+    import os
     from fastapi import HTTPException
-    from ..adapters.firestore.workspace_repository import FirestoreWorkspaceRepository
-    
+
     # 1. Enforce Authentication (Who are you?)
     if not authorization:
         raise HTTPException(
             status_code=401,
             detail="Missing authentication credentials"
         )
-    
+
     # Extract token from "Bearer <token>"
     if authorization.startswith("Bearer "):
         token = authorization[7:]
     else:
         token = authorization
-    
-    # Verify token
+
+    # ── Verify token ──────────────────────────────────────────────────────────
+    from .config import settings as _settings
+    auth_adapter = _settings.auth_adapter
+
     try:
-        claims = await verify_firebase_token(token)
-        if not claims:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid or expired token"
-            )
-            
-        jti = claims.get("jti") or token  # fallback if no jti
-        user_id = claims["uid"]
-        
+        if auth_adapter == "mock":
+            # Local dev: verify our own HS256 JWT
+            from .jwt_utils import verify_local_token
+            claims = verify_local_token(token)
+            if not claims:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Invalid or expired token"
+                )
+            # jwt_utils puts user_id in both 'sub' and 'uid'
+            user_id = claims.get("uid") or claims.get("sub")
+        else:
+            # Production: Firebase
+            claims = await verify_firebase_token(token)
+            if not claims:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Invalid or expired token"
+                )
+            user_id = claims["uid"]
+
+        jti = claims.get("jti") or token
+
         # Check local revocation list
         revocation_list = get_revocation_list()
         if revocation_list.is_revoked(jti, user_id=user_id):
@@ -289,36 +309,46 @@ async def get_current_user(
                 status_code=401,
                 detail="Token has been revoked"
             )
-            
+
+    except HTTPException:
+        raise
     except ValueError as e:
-        raise HTTPException(
-            status_code=401,
-            detail=str(e)
-        )
-    
+        raise HTTPException(status_code=401, detail=str(e))
+
     # 2. Resolve Authorization (What can you do?)
-    # Default to VIEWER if no workspace context or not a member
+    # In local mode the JWT carries the role directly; use it.
     role = Role.VIEWER
-    
-    if x_workspace_id:
-        repo = FirestoreWorkspaceRepository()
-        member = await repo.get_member(x_workspace_id, user_id)
-        
-        if member:
-            # Map WorkspaceRole to AuthorityContext Role
-            # Assuming simple mapping for now; can be expanded
-            repo_role = member.role.value if hasattr(member.role, 'value') else member.role
-            
-            if repo_role == 'owner' or repo_role == 'admin':
-                role = Role.ADMIN
-            elif repo_role == 'editor' or repo_role == 'member':
-                role = Role.DEVELOPER
-            else:
-                role = Role.VIEWER
-    
-    # Create context
+    jwt_role = claims.get("role", "")
+    if jwt_role in ("admin", "owner"):
+        role = Role.ADMIN
+    elif jwt_role == "architect":
+        role = Role.ARCHITECT
+    elif jwt_role in ("developer", "editor", "member"):
+        role = Role.DEVELOPER
+    elif x_workspace_id and auth_adapter != "mock":
+        # Production path: look up role from Supabase
+        try:
+            from ..db.supabase_client import get_supabase_client
+            client = get_supabase_client()
+            result = client.table("users").select("role").eq(
+                "id", user_id
+            ).eq(
+                "workspace_id", x_workspace_id
+            ).execute()
+
+            if result.data:
+                db_role = result.data[0].get("role", "viewer")
+                if db_role in ("owner", "admin"):
+                    role = Role.ADMIN
+                elif db_role == "architect":
+                    role = Role.ARCHITECT
+                elif db_role in ("editor", "member", "developer"):
+                    role = Role.DEVELOPER
+        except Exception as exc:
+            logger.warning(f"Workspace role lookup failed (non-fatal): {exc}")
+
     return AuthorityContext.from_role(
-        user_id=user_id, 
+        user_id=user_id,
         role=role,
         email=claims.get("email"),
         display_name=claims.get("name")

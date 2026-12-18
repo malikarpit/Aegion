@@ -17,14 +17,14 @@ export default function ChatPage() {
         { id: "1", role: "assistant", content: "Aegion Systems Online. How can I assist with your project architecture today?", timestamp: new Date() }
     ]);
     const [input, setInput] = useState("");
-    const [customKey, setCustomKey] = useState("");
+    const [customKey, setCustomKey] = useState(() => {
+        if (typeof window !== "undefined") {
+            return localStorage.getItem("aegion_custom_key") || "";
+        }
+        return "";
+    });
     const [showKeyInput, setShowKeyInput] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const savedKey = localStorage.getItem("aegion_custom_key");
-        if (savedKey) setCustomKey(savedKey);
-    }, []);
 
     const saveKey = (key: string) => {
         setCustomKey(key);

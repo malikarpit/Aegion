@@ -41,7 +41,7 @@ class TestPostgresModelStore:
             name: str
 
         store = PostgresModelStore("test_table", TestModel, "id")
-        assert store._table_name == "test_table"
+        assert store.namespace == "test_table"
 
     @pytest.mark.asyncio
     async def test_save_and_load_round_trip(self):

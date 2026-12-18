@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-label="Aegion Subsystem Maturity and Verification Scorecard">
+  <defs>
+    <linearGradient id="agvbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="280" rx="16" fill="url(#agvbg)" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="32" y="38" fill="#f8fafc" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif" font-size="18.5" font-weight="700">Aegion v0.5.0-beta — Empirical Subsystem &amp; CI Scorecard</text>
+  <text x="32" y="60" fill="#94a3b8" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif" font-size="12.5">Verified across Backend (1,461 pytest passing), Next.js 16 (23 routes + 10 Vitest), VS Code Extension, &amp; Bandit SAST</text>
+
+  <rect x="32" y="80" width="896" height="32" rx="8" fill="#111c32"/>
+  <text x="48" y="101" fill="#94a3b8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700">SUBSYSTEM</text>
+  <text x="230" y="101" fill="#94a3b8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700">MATURITY</text>
+  <text x="340" y="101" fill="#94a3b8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700">STACK</text>
+  <text x="530" y="101" fill="#94a3b8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700">VERIFIED CHECKS</text>
+  <text x="780" y="101" fill="#94a3b8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="700">STATUS</text>
+
+  <!-- Row 1: Backend -->
+  <text x="48" y="140" fill="#34d399" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13.5" font-weight="700">aegion-backend</text>
+  <text x="230" y="140" fill="#6ee7b7" font-family="ui-monospace,monospace" font-size="12">Beta</text>
+  <text x="340" y="140" fill="#cbd5e1" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12">FastAPI · LangGraph · Python 3.12</text>
+  <text x="530" y="140" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="700">1,461 passed (10 gated)</text>
+  <rect x="780" y="125" width="110" height="22" rx="11" fill="#064e3b"/>
+  <text x="835" y="140" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,monospace" font-size="11" font-weight="700">PASS (Bandit ✓)</text>
+
+  <!-- Row 2: Frontend -->
+  <line x1="32" y1="158" x2="928" y2="158" stroke="#1e293b"/>
+  <text x="48" y="186" fill="#38bdf8" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13.5" font-weight="700">aegion-frontend</text>
+  <text x="230" y="186" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="12">Beta</text>
+  <text x="340" y="186" fill="#cbd5e1" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12">Next.js 16 · React 19 · Vitest</text>
+  <text x="530" y="186" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="700">10/10 Vitest · 23/23 routes</text>
+  <rect x="780" y="171" width="110" height="22" rx="11" fill="#0c4a6e"/>
+  <text x="835" y="186" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="11" font-weight="700">PASS (TS ✓)</text>
+
+  <!-- Row 3: VS Code -->
+  <line x1="32" y1="204" x2="928" y2="204" stroke="#1e293b"/>
+  <text x="48" y="232" fill="#a5b4fc" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13.5" font-weight="700">aegion-vscode</text>
+  <text x="230" y="232" fill="#c7d2fe" font-family="ui-monospace,monospace" font-size="12">Beta</text>
+  <text x="340" y="232" fill="#cbd5e1" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12">TypeScript · Webpack · ESLint</text>
+  <text x="530" y="232" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="700">Webpack 1.04 MiB · 0 errors</text>
+  <rect x="780" y="217" width="110" height="22" rx="11" fill="#1e1b4b"/>
+  <text x="835" y="232" text-anchor="middle" fill="#c7d2fe" font-family="ui-monospace,monospace" font-size="11" font-weight="700">PASS (Build ✓)</text>
+</svg>

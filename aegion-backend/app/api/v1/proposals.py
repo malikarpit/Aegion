@@ -20,6 +20,7 @@ from ...contracts.evidence import (
 from ...models.decision import VisibilityLabel
 from ...core.security import AuthorityContext, get_current_user
 from ...core.logging import logger
+from ...core.lifecycle import enforce_proposal_transition
 from ...adapters.inprocess.event_bus import get_event_bus
 from ...ports.events import Event, EventCategory, EventTypes
 from datetime import datetime, timezone
@@ -83,7 +84,7 @@ async def list_proposals_by_session(
     List all proposals created during a session.
     Used by the distillation pipeline to gather real proposal data.
     """
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
 
     # Proposals store session_id in the workspace_id field (legacy naming)
     nodes = await _graph_service.list_proposals(
@@ -116,7 +117,7 @@ async def create_proposal(
     """
     archon = get_archon()
     # Import GraphService (Noesis)
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
     
     try:
         archon.guard_writable()
@@ -205,7 +206,7 @@ async def approve_proposal(
     Enforces governance gates including Segregation of Duties.
     """
     archon = get_archon()
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
     
     try:
         archon.guard_writable()
@@ -301,6 +302,10 @@ async def approve_proposal(
         }
     )
     
+    # ── State Machine Enforcement ──
+    current_status = proposal_node.properties.get("status", "pending")
+    enforce_proposal_transition(proposal_id, current_status, "approved")
+
     # Update Proposal Status
     await _graph_service.update_proposal_status(proposal_id, "approved")
 
@@ -330,7 +335,7 @@ async def reject_proposal(
 ):
     """Reject a proposal."""
     archon = get_archon()
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
     
     try:
         archon.guard_writable()
@@ -343,6 +348,10 @@ async def reject_proposal(
         raise HTTPException(status_code=404, detail="Proposal not found")
         
     workspace_id = proposal_node.properties.get("workspace_id", "default")
+
+    # ── State Machine Enforcement ──
+    current_status = proposal_node.properties.get("status", "pending")
+    enforce_proposal_transition(proposal_id, current_status, "rejected")
     
     import uuid
     decision_id = f"dec-{uuid.uuid4().hex[:12]}"
@@ -385,7 +394,7 @@ async def get_proposal(
     user: AuthorityContext = Depends(get_current_user)
 ):
     """Get proposal details."""
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
     
     node = await _graph_service.get_proposal(proposal_id)
     
@@ -517,7 +526,7 @@ async def cast_vote(
         raise HTTPException(status_code=403, detail=str(e))
         
     # Fetch proposal tier from graph if available
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
     node = await _graph_service.get_proposal(proposal_id)
     proposal_tier = DecisionTier.T1
     if node:
@@ -631,6 +640,10 @@ async def cast_vote(
                     approved=request.approve
                 )
             
+            # ── State Machine Enforcement ──
+            current_proposal_status = node.properties.get("status", "pending") if node else "pending"
+            enforce_proposal_transition(proposal_id, current_proposal_status, "approved")
+
             # Update proposal status
             await _graph_service.update_node_properties(proposal_id, {
                 "status": "approved",
@@ -674,7 +687,7 @@ async def get_proposal_activity(
     user: AuthorityContext = Depends(get_current_user)
 ):
     """Get activity log for a proposal."""
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
     from datetime import datetime, timezone
     
     # Query graph for nodes related to this proposal

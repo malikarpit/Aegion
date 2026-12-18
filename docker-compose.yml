@@ -13,11 +13,11 @@ services:
       dockerfile: Dockerfile
     container_name: aegion-backend
     ports:
-      - "8080:8080"
+      - "8000:8000"
     environment:
       - ENVIRONMENT=${ENVIRONMENT:-development}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
-      - PORT=8080
+      - PORT=8000
       - GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-aegion-dev}
       - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-aegion-dev}
       # Graph backend
@@ -38,7 +38,7 @@ services:
       neo4j:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8080/api/v1/health/ready" ]
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/api/v1/health/ready" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -59,7 +59,7 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      - NEXT_PUBLIC_API_URL=http://backend:8080/api/v1
+      - NEXT_PUBLIC_API_URL=http://backend:8000/api/v1
       - NEXT_PUBLIC_FIREBASE_API_KEY=${FIREBASE_API_KEY:-}
       - NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN:-}
       - NEXT_PUBLIC_FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-aegion-dev}

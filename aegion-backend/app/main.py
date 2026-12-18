@@ -165,9 +165,14 @@ async def lifespan(app: FastAPI):
         logger.info("Aegion startup: initializing graph...")
         await initialize_graph()
     except Exception as e:
-        logger.critical(f"🔥🔥🔥 Deployment Failed: Graph backend unreachable. {e}")
-        # We must re-raise to abort startup
-        raise RuntimeError("Graph backend initialization failed") from e
+        if settings.storage_mode == "LOCAL":
+            logger.warning(f"Graph backend init failed, falling back to memory graph: {e}")
+            os.environ["GRAPH_BACKEND"] = "memory"
+            await initialize_graph()
+        else:
+            logger.critical(f"🔥🔥🔥 Deployment Failed: Graph backend unreachable. {e}")
+            # We must re-raise to abort startup
+            raise RuntimeError("Graph backend initialization failed") from e
     # ── Route Uniqueness Validation ──
     validate_route_uniqueness(app)
     logger.info("Aegion startup: all routes validated, graph ready")

@@ -2,49 +2,45 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import DashboardPage from '@/app/dashboard/page';
 
-// Mock the Recharts module so it doesn't complain about DOM measurements
-vi.mock('recharts', () => {
-  const Original = vi.importActual('recharts');
-  return {
-    ...Original,
-    ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
-    LineChart: ({ children }: any) => <div>{children}</div>,
-    Line: () => <div data-testid="recharts-line" />,
-    XAxis: () => <div />,
-    YAxis: () => <div />,
-    CartesianGrid: () => <div />,
-    Tooltip: () => <div />,
-    PieChart: ({ children }: any) => <div>{children}</div>,
-    Pie: () => <div data-testid="recharts-pie" />,
-    Cell: () => <div />,
-  };
-});
+vi.mock('@/lib/context/SystemContext', () => ({
+  useSystemContext: () => ({
+    state: {
+      session: { id: 'sess-1', costThisSession: 2.47 },
+      temporal: { totalDecisions: 142 },
+      risk: { score: 0.28, level: 'low', trend: 'stable' },
+      interruption: null,
+      health: { status: 'healthy' },
+    },
+    dismissInterruption: vi.fn(),
+  }),
+}));
+
+vi.mock('@/components/cognitive/SystemInterruptionBanner', () => ({
+  SystemInterruptionBanner: () => null,
+}));
+
+vi.mock('@/components/cognitive/EntryExperienceLoop', () => ({
+  EntryExperienceLoop: () => null,
+}));
 
 describe('Dashboard Page', () => {
-  it('renders the dashboard title and layout', () => {
+  it('renders the governance KPI cards', () => {
     render(<DashboardPage />);
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('System overview and real-time governance metrics')).toBeInTheDocument();
+    expect(screen.getByText('DECISIONS')).toBeInTheDocument();
+    expect(screen.getByText('RISK SCORE')).toBeInTheDocument();
+    expect(screen.getByText('COST TODAY')).toBeInTheDocument();
+    expect(screen.getByText('MEMORIES')).toBeInTheDocument();
   });
 
-  it('renders stats cards with mock data', () => {
+  it('renders live governance telemetry values', () => {
     render(<DashboardPage />);
-    // Check if the mock stats are rendering
-    expect(screen.getByText('Active Sessions')).toBeInTheDocument();
-    expect(screen.getByText('Pending Proposals')).toBeInTheDocument();
-    expect(screen.getByText('Council Invocations')).toBeInTheDocument();
+    expect(screen.getByText('142')).toBeInTheDocument();
+    expect(screen.getByText('0.28')).toBeInTheDocument();
+    expect(screen.getByText('2.47')).toBeInTheDocument();
   });
 
-  it('renders the activity feed', () => {
+  it('renders the recent decisions section', () => {
     render(<DashboardPage />);
-    expect(screen.getByText('Recent Activity')).toBeInTheDocument();
-  });
-
-  it('renders charts', () => {
-    render(<DashboardPage />);
-    expect(screen.getByText('Token Spend (7 days)')).toBeInTheDocument();
-    expect(screen.getByText('Budget Left')).toBeInTheDocument();
-    expect(screen.getByText('Cache Hits')).toBeInTheDocument();
-    expect(screen.getByText('System Health')).toBeInTheDocument();
+    expect(screen.getByText('Recent Decisions')).toBeInTheDocument();
   });
 });

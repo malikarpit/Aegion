@@ -178,6 +178,11 @@ class ConstitutionalAI:
         workspace-specific overrides when workspace_id is provided.
         """
         try:
+            from ...core.config import settings
+            if settings.STORAGE_MODE == "LOCAL":
+                logger.debug("Constitution: Skipping DB load in LOCAL mode, using defaults")
+                return _DEFAULT_CONSTITUTION
+
             from ...db.supabase_client import get_supabase_client
             client = get_supabase_client()
             # Load global rules (workspace_id IS NULL) + workspace-specific rules

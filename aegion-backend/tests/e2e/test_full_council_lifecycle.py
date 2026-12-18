@@ -26,6 +26,12 @@ BASE_URL = os.getenv("AEGION_TEST_URL", "http://localhost:8000")
 TEST_AUTH_TOKEN = os.getenv("AEGION_TEST_TOKEN", "")
 TEST_WORKSPACE_ID = os.getenv("AEGION_TEST_WORKSPACE", "ws_test_e2e")
 
+# Skip all E2E tests unless explicitly opted in via AEGION_E2E=1
+pytestmark = pytest.mark.skipif(
+    not os.getenv("AEGION_E2E"),
+    reason="E2E tests require a running backend server (set AEGION_E2E=1 to enable)"
+)
+
 HEADERS = {
     "Authorization": f"Bearer {TEST_AUTH_TOKEN}",
     "Content-Type": "application/json",

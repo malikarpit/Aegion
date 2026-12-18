@@ -14,6 +14,7 @@ from ...middleware.observability import get_metrics, MetricNames
 
 from ...core.security import AuthorityContext, get_current_user
 from ...core.logging import logger
+from ...core.lifecycle import enforce_incident_transition
 from ...models.incident import Incident, IncidentSeverity, IncidentStatus
 from ...services.durable_store import JsonFileStore
 # Import other services/stores if needed for aggregation (mocking for now or using their public interfaces if available)
@@ -275,6 +276,18 @@ async def update_incident(
     if new_status_str:
         new_status = IncidentStatus(new_status_str)
         old_status = incident.status.value
+
+        # ── State Machine Enforcement ──
+        # Map IncidentStatus enum values to state_machines.py lifecycle names
+        _status_map = {
+            "open": "triggered", "investigating": "investigating",
+            "mitigating": "mitigating", "resolved": "resolved",
+            "escalated": "escalated",
+        }
+        sm_current = _status_map.get(old_status, old_status)
+        sm_target = _status_map.get(new_status_str, new_status_str)
+        enforce_incident_transition(incident_id, sm_current, sm_target)
+
         incident.status = new_status
         incident.updated_at = datetime.now(timezone.utc)
 
@@ -336,6 +349,7 @@ async def assign_incident(
 
     # If still "open", auto-transition to "investigating"
     if incident.status == IncidentStatus.OPEN:
+        enforce_incident_transition(incident_id, "triggered", "investigating")
         incident.status = IncidentStatus.INVESTIGATING
 
     # Record in status history

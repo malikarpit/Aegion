@@ -1425,20 +1425,42 @@ export function getApiClient(): AegionClient {
                 baseUrl = configured.replace(/\/+$/, '');
             }
             authToken = config.get('authToken') as string || '';
-            
-            // Auto fallback for local debug environment
+
+            // Auto fallback for local debug environment —
+            // Must match the format backend's verify_local_token() accepts:
+            // tokens ending in ".mock-signature" → returns admin claims
             if (!authToken) {
-                authToken = 'mock-admin';
+                authToken = _buildMockToken();
             }
         } catch {
             // Running outside VS Code context (tests, CLI) — use default
             if (!authToken) {
-                authToken = 'mock-admin';
+                authToken = _buildMockToken();
             }
         }
         _apiClient = new AegionClient({ baseUrl, authToken });
     }
     return _apiClient;
+}
+
+/**
+ * Build a mock JWT token matching the format that the backend's
+ * verify_local_token() accepts: header.payload.mock-signature
+ */
+function _buildMockToken(): string {
+    const header = btoa(JSON.stringify({ alg: 'none', typ: 'JWT' }));
+    const payload = btoa(JSON.stringify({
+        sub: 'local-dev',
+        uid: 'local-dev',
+        email: 'dev@aegion.local',
+        name: 'Local Dev',
+        workspace_id: 'default',
+        role: 'admin',
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 86400,
+        iss: 'aegion-mock',
+    }));
+    return `${header}.${payload}.mock-signature`;
 }
 
 export function initializeApiClient(config: AegionClientConfig): AegionClient {

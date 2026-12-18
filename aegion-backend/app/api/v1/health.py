@@ -30,6 +30,10 @@ class HealthStatus(str, Enum):
 async def check_supabase() -> tuple[bool, str]:
     """Check Supabase connectivity with a lightweight probe."""
     try:
+        from ...core.config import settings
+        if settings.storage_mode == "LOCAL":
+            return True, "local_mode_skip_check"
+            
         from ...db.supabase_client import get_supabase_client
         client = get_supabase_client()
         # Lightweight query — select 1 row from sessions (or any table)
@@ -113,7 +117,6 @@ async def readiness_probe() -> Dict[str, Any]:
     Checks all dependencies before accepting traffic.
     """
     checks = {}
-    overall_healthy = True
 
     # Run dependency checks concurrently
     supabase_result, redis_result, graph_result, chronos_result = await asyncio.gather(
@@ -124,26 +127,29 @@ async def readiness_probe() -> Dict[str, Any]:
     )
 
     supabase_ok, supabase_msg = supabase_result
-    checks["supabase"] = {"healthy": supabase_ok, "message": supabase_msg}
-    if not supabase_ok:
-        overall_healthy = False
+    checks["supabase"] = {"healthy": supabase_ok, "message": supabase_msg, "critical": True}
 
     redis_ok, redis_msg = redis_result
-    checks["redis"] = {"healthy": redis_ok, "message": redis_msg}
-    if not redis_ok:
-        overall_healthy = False
+    checks["redis"] = {"healthy": redis_ok, "message": redis_msg, "critical": False}
 
     graph_ok, graph_msg = graph_result
-    checks["graph"] = {"healthy": graph_ok, "message": graph_msg}
-    if not graph_ok:
-        overall_healthy = False
+    checks["graph"] = {"healthy": graph_ok, "message": graph_msg, "critical": True}
 
     chronos_ok, chronos_msg = chronos_result
-    checks["chronos"] = {"healthy": chronos_ok, "message": chronos_msg}
-    if not chronos_ok:
-        overall_healthy = False
+    checks["chronos"] = {"healthy": chronos_ok, "message": chronos_msg, "critical": False}
 
-    status = HealthStatus.HEALTHY if overall_healthy else HealthStatus.UNHEALTHY
+    # Classify status: critical failures → unhealthy, non-critical → degraded
+    critical_ok = all(
+        c["healthy"] for c in checks.values() if c.get("critical")
+    )
+    all_ok = all(c["healthy"] for c in checks.values())
+
+    if not critical_ok:
+        status = HealthStatus.UNHEALTHY
+    elif not all_ok:
+        status = HealthStatus.DEGRADED
+    else:
+        status = HealthStatus.HEALTHY
 
     response = {
         "status": status,
@@ -151,8 +157,8 @@ async def readiness_probe() -> Dict[str, Any]:
         "checks": checks
     }
 
-    if not overall_healthy:
-        logger.warning(f"Readiness check failed: {checks}")
+    if status != HealthStatus.HEALTHY:
+        logger.warning(f"Readiness check {status.value}: {checks}")
 
     return response
 

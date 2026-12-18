@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aegion — Multi-Agent AI Governance &amp; FrugalGPT Routing Lab</title>
+  <meta name="description" content="Interactive FrugalGPT cost-aware model router, Archon T0-T3 governance gate simulator, and verified monorepo scorecard for Aegion." />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Cpolygon points='32,10 52,22 52,44 32,54 12,44 12,22' fill='none' stroke='%23818cf8' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2334d399'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">AG</span>
+        <span class="brand-text">
+          <strong>Aegion Control Plane</strong>
+          <small>FastAPI · LangGraph · Next.js 16 · VS Code</small>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#governance-lab">Governance &amp; Routing Lab</a>
+        <a href="#architecture">Architecture &amp; Scorecard</a>
+        <a href="#quickstart">Quick Start</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" id="themeToggle" class="btn btn-ghost">Theme</button>
+        <a class="btn btn-primary" href="https://github.com/malikarpit/Aegion" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill-row">
+            <span class="pill pill-live"><span class="dot"></span> 1,461 Backend Pytest Passing · 0 Bandit HIGH</span>
+            <span class="pill">v0.5.0-beta · 3 Verified Packages</span>
+          </div>
+          <h1>
+            Governed AI engineering.<br />
+            <span class="gradient-text">Archon T0–T3 &amp; FrugalGPT Routing.</span>
+          </h1>
+          <p class="hero-lead">
+            <strong>Aegion</strong> turns ephemeral LLM coding chats into audited, cost-optimized architectural memory across a <strong>FastAPI + LangGraph</strong> governance core, a <strong>Next.js 16</strong> observability cockpit, and a <strong>VS Code</strong> IDE companion backed by PostgreSQL (<code>pgvector</code>).
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#governance-lab">Simulate Governance Gate ↓</a>
+            <a class="btn btn-secondary" href="#architecture">Inspect Architecture</a>
+          </div>
+        </div>
+
+        <aside class="metrics-grid" aria-label="Verified platform metrics">
+          <div class="metric-card">
+            <span class="kicker">Backend Test Suite</span>
+            <strong class="metric-val">1,461 <small>passed</small></strong>
+            <span class="metric-sub">130 test files · 0 failures (10 gated E2E)</span>
+          </div>
+          <div class="metric-card">
+            <span class="kicker">Next.js 16 Control Plane</span>
+            <strong class="metric-val">23 <small>routes</small></strong>
+            <span class="metric-sub">10/10 Vitest + clean TypeScript build</span>
+          </div>
+          <div class="metric-card">
+            <span class="kicker">VS Code Companion</span>
+            <strong class="metric-val">0 <small>lint errs</small></strong>
+            <span class="metric-sub">1.04 MiB Webpack bundle + AST checks</span>
+          </div>
+          <div class="metric-card">
+            <span class="kicker">SAST Security Gate</span>
+            <strong class="metric-val">0 <small>HIGH</small></strong>
+            <span class="metric-sub">Bandit + synthetic secret DLP tests</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 01: INTERACTIVE FRUGALGPT + ARCHON T0-T3 GATE SIMULATOR -->
+    <section id="governance-lab" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">01 · Interactive Policy &amp; Cost Router</span>
+          <h2>FrugalGPT Model Cascade &amp; Archon T0–T3 Decision Gate</h2>
+          <p class="section-sub">
+            Adjust task complexity, risk scope, and session token budget to inspect which Archon governance tier triggers, which council agents deliberate, and how much spend is saved vs. frontier-only routing.
+          </p>
+        </div>
+
+        <div class="split-grid">
+          <div class="panel">
+            <h3>Proposal &amp; Budget Inputs</h3>
+            <div class="slider-group">
+              <label><span>Task Complexity Score</span><strong class="mono" id="lblComp">45 / 100</strong></label>
+              <input type="range" id="slComp" min="10" max="100" value="45" />
+            </div>
+            <div class="slider-group">
+              <label><span>Blast Radius (Files / Services Touched)</span><strong class="mono" id="lblBlast">4 files</strong></label>
+              <input type="range" id="slBlast" min="1" max="20" value="4" />
+            </div>
+            <div class="slider-group">
+              <label><span>Touches Auth / DB / Secret Policy?</span><strong class="mono" id="lblSens">No</strong></label>
+              <input type="range" id="slSens" min="0" max="1" step="1" value="0" />
+            </div>
+            <div class="slider-group">
+              <label><span>Semantic Cache Hit? (Redis + Embeddings)</span><strong class="mono" id="lblCache">No</strong></label>
+              <input type="range" id="slCache" min="0" max="1" step="1" value="0" />
+            </div>
+            <div class="slider-group">
+              <label><span>Monthly Calls (per 1,000 requests)</span><strong class="mono" id="lblVol">50k calls</strong></label>
+              <input type="range" id="slVol" min="10" max="200" step="10" value="50" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Archon Gate &amp; FrugalGPT Dispatch</h3>
+            <div class="servo-grid">
+              <div class="servo-stat">
+                <span class="kicker">Archon Decision Tier</span>
+                <strong class="mono accent" id="outTier">T1 · Standard</strong>
+              </div>
+              <div class="servo-stat">
+                <span class="kicker">Selected Model Tier</span>
+                <strong class="mono" id="outModel">Mid-Tier Flash</strong>
+              </div>
+              <div class="servo-stat">
+                <span class="kicker">Council Quorum</span>
+                <strong class="mono" id="outQuorum">2 Agents (Arch + QA)</strong>
+              </div>
+              <div class="servo-stat">
+                <span class="kicker">Token Cost Savings</span>
+                <strong class="mono green" id="outSavings">78% saved</strong>
+              </div>
+            </div>
+            <div class="callout" id="gateVerdict"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02: ARCHITECTURE & VERIFIED SCORECARD -->
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">02 · Control Plane Topology &amp; Verified Scorecard</span>
+          <h2>End-to-End Architecture &amp; Monorepo Verification</h2>
+        </div>
+
+        <div class="visual-stack">
+          <figure class="panel visual-card">
+            <img src="./assets/aegion_architecture.svg" alt="Aegion governed multi-agent control plane architecture diagram" loading="lazy" />
+          </figure>
+          <figure class="panel visual-card">
+            <img src="./assets/aegion_verification_scorecard.svg" alt="Aegion empirical subsystem maturity and CI verification scorecard" loading="lazy" />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03: QUICK START -->
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">03 · Run &amp; Verify Locally</span>
+          <h2>Clone, Test &amp; Launch All 3 Subsystems</h2>
+        </div>
+
+        <div class="panel">
+          <div class="qs-tabs" role="tablist">
+            <button type="button" class="qs-tab is-active" data-qs="backend">Backend Pytest (1,461 tests)</button>
+            <button type="button" class="qs-tab" data-qs="frontend">Next.js 16 Dashboard</button>
+            <button type="button" class="qs-tab" data-qs="vscode">VS Code Extension</button>
+            <button type="button" class="qs-tab" data-qs="docker">Docker Compose Stack</button>
+          </div>
+          <div class="qs-code-wrap">
+            <button type="button" id="copyQsBtn" class="btn btn-ghost btn-sm qs-copy">Copy</button>
+            <pre class="code-block" id="qsCode"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div>
+        <strong>Aegion</strong> · Multi-Agent AI Governance &amp; Frugal Routing Control Plane (v0.5.0-beta)
+        <p class="muted-note">MIT License · Engineered by Arpit.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/malikarpit/Aegion" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/malikarpit/Aegion/blob/main/docs/API_REFERENCE.md" target="_blank" rel="noopener noreferrer">API Reference</a>
+        <a href="https://github.com/malikarpit/Aegion/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

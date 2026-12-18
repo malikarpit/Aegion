@@ -33,7 +33,8 @@ def test_supersede_decision(client, override_auth):
     """
     async def _setup():
         # Seed original decision in graph
-        from app.api.v1.analytics import _graph_service
+        from app.services.graph_provider import get_shared_graph_service
+        _graph_service = get_shared_graph_service()
         from app.ports.knowledge_graph import GraphNodeType
         
         original_id = "dec-orig-123"
@@ -102,7 +103,8 @@ def test_get_lineage_chain(client, override_auth):
     
     async def _setup():
         # Seed chain: dec-lineage-1 -> dec-lineage-2 -> dec-lineage-3
-        from app.api.v1.analytics import _graph_service
+        from app.services.graph_provider import get_shared_graph_service
+        _graph_service = get_shared_graph_service()
         from app.ports.knowledge_graph import GraphNodeType, GraphEdgeType
         
         # 1

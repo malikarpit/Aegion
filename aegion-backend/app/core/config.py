@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_KEY: str = os.getenv("SUPABASE_SERVICE_KEY", "")
     
     # API
+    APP_NAME: str = os.getenv("APP_NAME", "Aegion")
     api_prefix: str = "/api/v1"
     debug_mode: bool = os.getenv("DEBUG", "false").lower() == "true"
     environment: str = os.getenv("ENVIRONMENT", "development")

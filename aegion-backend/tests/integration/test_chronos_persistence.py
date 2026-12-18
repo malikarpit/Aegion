@@ -148,12 +148,14 @@ def test_session_distillation_integration(client, override_auth):
     
     # Mock Artifact Log (still used directly in sessions.py unfortunately - TODO fix)
     # We patch it because it is instantiated inside close_session
-    with patch("app.adapters.firestore.artifact_log.FirestoreArtifactLog") as MockArtifactLog:
+    with patch("app.adapters.local_artifact_log.LocalArtifactLog") as MockArtifactLog:
         mock_log = MockArtifactLog.return_value
         mock_log.store = AsyncMock()
         
         # Mock Graph Service
-        with patch("app.api.v1.analytics._graph_service") as mock_graph:
+        with patch("app.services.graph_provider.get_shared_graph_service") as mock_get_graph:
+             mock_graph = MagicMock()
+             mock_get_graph.return_value = mock_graph
              mock_graph.list_proposals = AsyncMock(return_value=[])
              mock_graph.list_decisions = AsyncMock(return_value=[])
              mock_graph.record_proposal = AsyncMock()

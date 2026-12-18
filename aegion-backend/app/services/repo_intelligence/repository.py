@@ -38,7 +38,7 @@ class FileRepoIntelligenceRepository(RepoIntelligenceRepository):
             d.mkdir(parents=True, exist_ok=True)
 
     def _hash_path(self, path: str) -> str:
-        return hashlib.md5(path.encode()).hexdigest()
+        return hashlib.md5(path.encode(), usedforsecurity=False).hexdigest()
 
     async def save_scan(self, scan: WorkspaceScan) -> None:
         path = self.scans_dir / f"{scan.scan_id}.json"

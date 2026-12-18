@@ -69,6 +69,7 @@ interface DecisionCardProps {
 
 export function DecisionCard({ decision: d, defaultLevel = 1, compact = false, href }: DecisionCardProps) {
   const [level, setLevel] = useState<1 | 2 | 3>(defaultLevel);
+  const [now] = useState(() => Date.now());
 
   const statusColor =
     d.status === "approved" ? "var(--status-success)"
@@ -164,9 +165,9 @@ export function DecisionCard({ decision: d, defaultLevel = 1, compact = false, h
               decisionId={d.id}
               defaultLevel={2}
               origin={d.provenance ? { sessionId: d.provenance.originSession.id, sessionName: d.provenance.originSession.name } : undefined}
-              lineage={d.provenance?.buildsOn?.map((b) => ({ id: b.id, title: b.title, tier: b.tier, type: "builds_on" as const, createdAt: Date.now() - 12 * 86400000 }))}
-              supersedes={d.provenance?.supersedes?.map((s) => ({ id: s.id, title: s.title, tier: "T0", type: "supersedes" as const, createdAt: Date.now() - 25 * 86400000 }))}
-              memories={d.provenance?.memories?.map((m) => ({ id: m.id, title: m.title, tier: "T0", type: "references" as const, createdAt: Date.now() - 5 * 86400000, stability: m.stability }))}
+              lineage={d.provenance?.buildsOn?.map((b) => ({ id: b.id, title: b.title, tier: b.tier, type: "builds_on" as const, createdAt: now - 12 * 86400000 }))}
+              supersedes={d.provenance?.supersedes?.map((s) => ({ id: s.id, title: s.title, tier: "T0", type: "supersedes" as const, createdAt: now - 25 * 86400000 }))}
+              memories={d.provenance?.memories?.map((m) => ({ id: m.id, title: m.title, tier: "T0", type: "references" as const, createdAt: now - 5 * 86400000, stability: m.stability }))}
             />
           )}
 

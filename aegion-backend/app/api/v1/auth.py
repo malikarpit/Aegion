@@ -1,12 +1,17 @@
 """
-Aegion Auth API — Phase 4: Firebase Auth Hardening.
+Aegion Auth API.
 
-Provides explicit token revocation endpoints so the backend can immediately
-invalidate tokens on logout, without waiting for natural Firebase token expiry.
+Provides:
+  POST /auth/register   — create account (local JWT mode)
+  POST /auth/login      — sign in (local JWT mode)
+  GET  /auth/me         — fetch current user profile
+  POST /auth/logout     — revoke current session
+  POST /auth/revoke-token — admin: revoke a specific JTI
+  POST /auth/ws-ticket  — issue a short-lived WebSocket ticket
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 from typing import Optional
 
 from ...core.security import get_current_user, get_revocation_list, AuthorityContext
@@ -14,10 +19,120 @@ from ...core.security import get_current_user, get_revocation_list, AuthorityCon
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+# ──────────────────────────────────────────────────────
+# Schemas
+# ──────────────────────────────────────────────────────
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    display_name: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    user: dict
+
+
+class MeResponse(BaseModel):
+    user_id: str
+    email: str
+    display_name: Optional[str] = None
+    workspace_id: str
+    role: str
+
+
 class LogoutResponse(BaseModel):
     message: str
     revoked: bool
 
+
+# ──────────────────────────────────────────────────────
+# Register
+# ──────────────────────────────────────────────────────
+
+@router.post("/register", response_model=AuthResponse, status_code=201)
+async def register(body: RegisterRequest):
+    """
+    Create a new local user account and return JWT tokens.
+    Only available in LOCAL / development mode.
+    """
+    from ...services.user_store import create_user
+    from ...core.jwt_utils import issue_tokens
+
+    if len(body.password) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Password must be at least 6 characters",
+        )
+
+    try:
+        user = create_user(
+            email=body.email,
+            password=body.password,
+            display_name=body.display_name,
+        )
+    except ValueError as exc:
+        if "email_exists" in str(exc):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists",
+            )
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    tokens = issue_tokens(user)
+    return AuthResponse(**tokens, user=user)
+
+
+# ──────────────────────────────────────────────────────
+# Login
+# ──────────────────────────────────────────────────────
+
+@router.post("/login", response_model=AuthResponse, status_code=200)
+async def login(body: LoginRequest):
+    """
+    Authenticate with email + password and return JWT tokens.
+    """
+    from ...services.user_store import authenticate_user
+    from ...core.jwt_utils import issue_tokens
+
+    user = authenticate_user(email=body.email, password=body.password)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+
+    tokens = issue_tokens(user)
+    return AuthResponse(**tokens, user=user)
+
+
+# ──────────────────────────────────────────────────────
+# Me
+# ──────────────────────────────────────────────────────
+
+@router.get("/me", response_model=MeResponse, status_code=200)
+async def me(current_user: AuthorityContext = Depends(get_current_user)):
+    """Return the profile of the currently authenticated user."""
+    return MeResponse(
+        user_id=current_user.user_id,
+        email=current_user.email or "",
+        display_name=current_user.display_name,
+        workspace_id="ws_default",
+        role=current_user.role.value,
+    )
+
+
+# ──────────────────────────────────────────────────────
+# Logout
+# ──────────────────────────────────────────────────────
 
 @router.post("/logout", response_model=LogoutResponse, status_code=200)
 async def logout(
@@ -25,11 +140,6 @@ async def logout(
 ):
     """
     Logout the current user by revoking their active token.
-
-    Phase 4 behaviour:
-    - Revoke the current session's user_id from the in-memory revocation list
-      so all tokens issued before this moment for this user are immediately invalid.
-    - Phase 7 will back this list with a durable store (Redis/PostgreSQL).
     """
     revocation_list = get_revocation_list()
     revocation_list.revoke_user(current_user.user_id)
@@ -39,6 +149,10 @@ async def logout(
         revoked=True,
     )
 
+
+# ──────────────────────────────────────────────────────
+# Revoke Token (Admin)
+# ──────────────────────────────────────────────────────
 
 @router.post("/revoke-token", response_model=LogoutResponse, status_code=200)
 async def revoke_specific_token(
@@ -64,8 +178,9 @@ async def revoke_specific_token(
         revoked=True,
     )
 
+
 # ──────────────────────────────────────────────────────
-# Phase 89: WebSocket Ticket Exchange
+# WebSocket Ticket
 # ──────────────────────────────────────────────────────
 
 import secrets
@@ -95,18 +210,10 @@ async def issue_ws_ticket(
 ):
     """
     Issue a short-lived, one-time-use ticket for WebSocket authentication.
-
-    Phase 89 Security Hardening:
-    - Ticket expires after 30 seconds or first use, whichever comes first.
-    - Replaces `?token=...` in WebSocket URLs which exposed bearer tokens
-      in server access logs, browser history, and HTTP Referer headers.
-    - Tickets are consumed on WebSocket handshake via `consume_ws_ticket()`.
     """
     _cleanup_expired_tickets()
-
     ticket = secrets.token_urlsafe(32)
     _ws_tickets[ticket] = (current_user.user_id, time.time() + _WS_TICKET_TTL)
-
     return TicketResponse(ticket=ticket)
 
 
@@ -114,16 +221,12 @@ def consume_ws_ticket(ticket: str) -> Optional[str]:
     """
     Consume a WebSocket ticket and return the user_id.
     Returns None if ticket is invalid, expired, or already used.
-    One-time use: ticket is deleted after consumption.
     """
     _cleanup_expired_tickets()
-
     entry = _ws_tickets.pop(ticket, None)
     if entry is None:
         return None
-
     user_id, expires_at = entry
     if time.time() > expires_at:
         return None
-
     return user_id

@@ -1,157 +1,177 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import {
-    User,
-    onAuthStateChanged,
-    signInWithPopup,
-    signInWithEmailAndPassword,
-    createUserWithEmailAndPassword,
-    sendPasswordResetEmail,
-    updateProfile,
-    GoogleAuthProvider,
-    signOut as firebaseSignOut,
-} from "firebase/auth";
-import { auth } from "./firebase";
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import api, { getStoredToken, setStoredTokens, clearStoredTokens } from "./api";
+
+/* ══════════════════════════════════════════════════════════════
+   AUTH CONTEXT — JWT-based authentication via Aegion backend.
+   
+   Replaces previous Firebase auth dependency.
+   Tokens are stored in localStorage and attached via api.ts interceptor.
+   Login/signup hit the backend /api/v1/auth/* endpoints directly.
+   ══════════════════════════════════════════════════════════════ */
+
+interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  workspaceId: string;
+}
 
 interface AuthContextType {
-    user: User | null;
-    loading: boolean;
-    signInWithGoogle: () => Promise<void>;
-    signInWithEmail: (email: string, password: string) => Promise<void>;
-    signUpWithEmail: (email: string, password: string, displayName: string) => Promise<void>;
-    resetPassword: (email: string) => Promise<void>;
-    signOut: () => Promise<void>;
-    getToken: () => Promise<string | null>;
-    error: string | null;
+  user: AuthUser | null;
+  loading: boolean;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signUpWithEmail: (email: string, password: string, displayName: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  getToken: () => Promise<string | null>;
+  error: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const router = useRouter();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            setUser(currentUser);
-            setLoading(false);
+  // ── Restore session from stored token on mount ──
+  useEffect(() => {
+    const token = getStoredToken();
+    if (token) {
+      // Validate token by fetching user profile
+      api
+        .get("/auth/me")
+        .then((res) => {
+          setUser({
+            id: res.data.user_id ?? res.data.id,
+            email: res.data.email,
+            displayName: res.data.display_name ?? res.data.name ?? null,
+            workspaceId: res.data.workspace_id ?? "default",
+          });
+        })
+        .catch(() => {
+          // Token expired or invalid — clear it
+          clearStoredTokens();
+          setUser(null);
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
+  }, []);
+
+  const clearError = useCallback(() => setError(null), []);
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string) => {
+      clearError();
+      try {
+        const res = await api.post("/auth/login", { email, password });
+        setStoredTokens(res.data.access_token, res.data.refresh_token);
+        setUser({
+          id: res.data.user?.user_id ?? res.data.user?.id ?? email,
+          email: res.data.user?.email ?? email,
+          displayName: res.data.user?.display_name ?? null,
+          workspaceId: res.data.user?.workspace_id ?? "default",
         });
-        return () => unsubscribe();
-    }, []);
-
-    const clearError = () => setError(null);
-
-    const signInWithGoogle = async () => {
-        clearError();
-        const provider = new GoogleAuthProvider();
-        try {
-            await signInWithPopup(auth, provider);
-            router.push("/");
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : "Failed to sign in";
-            setError(message);
+        router.push("/");
+      } catch (err: unknown) {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status === 401) {
+          setError("Invalid email or password");
+        } else if (status === 429) {
+          setError("Too many attempts. Please try again later");
+        } else {
+          setError("Failed to sign in. Please try again");
         }
-    };
+      }
+    },
+    [clearError, router]
+  );
 
-    const signInWithEmail = async (email: string, password: string) => {
-        clearError();
-        try {
-            await signInWithEmailAndPassword(auth, email, password);
-            router.push("/");
-        } catch (err: unknown) {
-            const code = (err as { code?: string })?.code;
-            switch (code) {
-                case "auth/invalid-credential":
-                    setError("Invalid email or password");
-                    break;
-                case "auth/user-not-found":
-                    setError("No account found with this email");
-                    break;
-                case "auth/too-many-requests":
-                    setError("Too many attempts. Please try again later");
-                    break;
-                default:
-                    setError("Failed to sign in. Please try again");
-            }
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string, displayName: string) => {
+      clearError();
+      try {
+        const res = await api.post("/auth/register", {
+          email,
+          password,
+          display_name: displayName,
+        });
+        setStoredTokens(res.data.access_token, res.data.refresh_token);
+        setUser({
+          id: res.data.user?.user_id ?? res.data.user?.id ?? email,
+          email: res.data.user?.email ?? email,
+          displayName,
+          workspaceId: res.data.user?.workspace_id ?? "default",
+        });
+        router.push("/");
+      } catch (err: unknown) {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status === 409) {
+          setError("An account with this email already exists");
+        } else {
+          setError("Failed to create account. Please try again");
         }
-    };
+      }
+    },
+    [clearError, router]
+  );
 
-    const signUpWithEmail = async (
-        email: string,
-        password: string,
-        displayName: string
-    ) => {
-        clearError();
-        try {
-            const result = await createUserWithEmailAndPassword(auth, email, password);
-            await updateProfile(result.user, { displayName });
-            router.push("/");
-        } catch (err: unknown) {
-            const code = (err as { code?: string })?.code;
-            switch (code) {
-                case "auth/email-already-in-use":
-                    setError("An account with this email already exists");
-                    break;
-                case "auth/weak-password":
-                    setError("Password should be at least 6 characters");
-                    break;
-                default:
-                    setError("Failed to create account. Please try again");
-            }
-        }
-    };
+  const resetPassword = useCallback(
+    async (email: string) => {
+      clearError();
+      try {
+        await api.post("/auth/reset-password", { email });
+      } catch {
+        setError("Failed to send reset email. Please try again");
+      }
+    },
+    [clearError]
+  );
 
-    const resetPassword = async (email: string) => {
-        clearError();
-        try {
-            await sendPasswordResetEmail(auth, email);
-        } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : "Failed to send reset email";
-            setError(message);
-        }
-    };
+  const signOut = useCallback(async () => {
+    try {
+      await api.post("/auth/logout").catch(() => {
+        /* best-effort server-side revocation */
+      });
+    } finally {
+      clearStoredTokens();
+      setUser(null);
+      router.push("/login");
+    }
+  }, [router]);
 
-    const signOut = async () => {
-        try {
-            await firebaseSignOut(auth);
-            router.push("/login");
-        } catch (err) {
-            console.error("Error signing out", err);
-        }
-    };
+  const getToken = useCallback(async () => {
+    return getStoredToken();
+  }, []);
 
-    const getToken = async () => {
-        if (!user) return null;
-        return await user.getIdToken();
-    };
-
-    return (
-        <AuthContext.Provider
-            value={{
-                user,
-                loading,
-                signInWithGoogle,
-                signInWithEmail,
-                signUpWithEmail,
-                resetPassword,
-                signOut,
-                getToken,
-                error,
-            }}
-        >
-            {children}
-        </AuthContext.Provider>
-    );
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        signInWithEmail,
+        signUpWithEmail,
+        resetPassword,
+        signOut,
+        getToken,
+        error,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (context === undefined) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
-    return context;
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
 };

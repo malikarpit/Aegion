@@ -1,10 +1,50 @@
 "use client";
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { MOCK_DECISIONS_DISTRIBUTION } from "@/lib/mock-data";
+import { useDecisions } from "@/lib/hooks/useApi";
+import { useMemo } from "react";
+
+// Status → display config
+const STATUS_COLORS: Record<string, { color: string; label: string }> = {
+    approved:    { color: "hsl(150, 85%, 50%)", label: "Approved" },
+    rejected:    { color: "hsl(350, 90%, 60%)", label: "Rejected" },
+    pending:     { color: "hsl(42, 100%, 58%)", label: "Pending" },
+    superseded:  { color: "hsl(250, 15%, 55%)", label: "Superseded" },
+    deliberating:{ color: "hsl(260, 85%, 68%)", label: "Deliberating" },
+};
 
 export function DecisionPie() {
-    const total = MOCK_DECISIONS_DISTRIBUTION.reduce((s, d) => s + d.value, 0);
+    const { data: decisions, loading } = useDecisions();
+
+    // Aggregate decisions by status
+    const distribution = useMemo(() => {
+        if (!decisions || !Array.isArray(decisions)) return [];
+        const counts: Record<string, number> = {};
+        for (const d of decisions) {
+            const status = d.status ?? "pending";
+            counts[status] = (counts[status] ?? 0) + 1;
+        }
+        return Object.entries(counts).map(([status, value]) => ({
+            name: STATUS_COLORS[status]?.label ?? status,
+            value,
+            color: STATUS_COLORS[status]?.color ?? "hsl(220, 12%, 48%)",
+        }));
+    }, [decisions]);
+
+    const total = distribution.reduce((s, d) => s + d.value, 0);
+
+    if (loading) {
+        return <div className="glass-card-static p-6 h-52 skeleton" />;
+    }
+
+    if (distribution.length === 0) {
+        return (
+            <div className="glass-card-static p-6">
+                <h3 className="text-lg font-semibold text-white mb-1">Decisions</h3>
+                <p className="text-xs text-slate-500">No decisions recorded yet</p>
+            </div>
+        );
+    }
 
     return (
         <div className="glass-card-static p-6">
@@ -16,7 +56,7 @@ export function DecisionPie() {
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                             <Pie
-                                data={MOCK_DECISIONS_DISTRIBUTION}
+                                data={distribution}
                                 cx="50%"
                                 cy="50%"
                                 innerRadius={50}
@@ -25,7 +65,7 @@ export function DecisionPie() {
                                 dataKey="value"
                                 strokeWidth={0}
                             >
-                                {MOCK_DECISIONS_DISTRIBUTION.map((entry, i) => (
+                                {distribution.map((entry, i) => (
                                     <Cell key={i} fill={entry.color} />
                                 ))}
                             </Pie>
@@ -43,7 +83,6 @@ export function DecisionPie() {
                             />
                         </PieChart>
                     </ResponsiveContainer>
-                    {/* Center label */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center">
                         <span className="text-2xl font-bold text-white">{total}</span>
                         <span className="text-[10px] text-slate-500 uppercase">Total</span>
@@ -51,7 +90,7 @@ export function DecisionPie() {
                 </div>
 
                 <div className="flex-1 space-y-3">
-                    {MOCK_DECISIONS_DISTRIBUTION.map((d) => (
+                    {distribution.map((d) => (
                         <div key={d.name} className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <div
@@ -65,7 +104,7 @@ export function DecisionPie() {
                                     {d.value}
                                 </span>
                                 <span className="text-xs text-slate-500">
-                                    {((d.value / total) * 100).toFixed(0)}%
+                                    {total > 0 ? ((d.value / total) * 100).toFixed(0) : 0}%
                                 </span>
                             </div>
                         </div>

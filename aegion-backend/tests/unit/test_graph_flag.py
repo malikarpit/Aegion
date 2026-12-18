@@ -27,9 +27,11 @@ class TestGraphProviderFlag:
     def test_default_is_postgres(self):
         """After Phase 87, default GRAPH_BACKEND is 'postgres'."""
         from app.adapters.postgres.postgres_graph import PostgresKnowledgeGraph
-        with patch.dict(os.environ, {}, clear=True):
-            graph = get_shared_graph()
-            assert isinstance(graph, PostgresKnowledgeGraph)
+        from app.core.config import settings
+        with patch.object(settings, "storage_mode", "TEAM"):
+            with patch.dict(os.environ, {}, clear=True):
+                graph = get_shared_graph()
+                assert isinstance(graph, PostgresKnowledgeGraph)
 
     def test_explicit_memory(self):
         with patch.dict(os.environ, {"GRAPH_BACKEND": "memory"}):

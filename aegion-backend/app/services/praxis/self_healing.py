@@ -16,7 +16,6 @@ from enum import Enum
 from datetime import datetime, timezone
 
 from ...core.logging import logger
-from ...adapters.neo4j_graph import Neo4jKnowledgeGraph
 
 
 class HealingStrategy(str, Enum):

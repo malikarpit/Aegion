@@ -2,7 +2,7 @@
 
 import { formatDistanceToNow } from "date-fns";
 import { CheckCircle2, XCircle, AlertTriangle, Clock, FileText, Brain, Zap, Activity } from "lucide-react";
-import { MOCK_RECENT_ACTIVITY } from "@/lib/mock-data";
+import { useTimeline } from "@/lib/hooks/useApi";
 
 const eventIcons: Record<string, React.ReactNode> = {
     proposal_approved: <CheckCircle2 size={14} className="text-emerald-400" />,
@@ -34,6 +34,26 @@ const eventColors: Record<string, string> = {
 };
 
 export function RecentActivity() {
+    const { data: timeline, loading } = useTimeline(10);
+
+    if (loading) {
+        return (
+            <div className="glass-card-static p-6">
+                <div className="flex items-center gap-2 mb-5">
+                    <Activity size={18} className="text-blue-400" />
+                    <h3 className="text-lg font-semibold text-white">Recent Activity</h3>
+                </div>
+                <div className="space-y-2">
+                    {[...Array(5)].map((_, i) => (
+                        <div key={i} className="h-12 skeleton rounded-xl" />
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    const events = Array.isArray(timeline) ? timeline : [];
+
     return (
         <div className="glass-card-static p-6">
             <div className="flex items-center justify-between mb-5">
@@ -44,26 +64,30 @@ export function RecentActivity() {
                 <span className="text-xs text-slate-500">Live</span>
             </div>
 
-            <div className="space-y-1">
-                {MOCK_RECENT_ACTIVITY.map((evt) => (
-                    <div
-                        key={evt.id}
-                        className={`flex items-start gap-3 p-3 rounded-xl hover:bg-white/[0.02] transition-colors border-l-2 ${eventColors[evt.type] || "border-slate-500/30"}`}
-                    >
-                        <div className="mt-0.5">
-                            {eventIcons[evt.type] || <Activity size={14} className="text-slate-500" />}
+            {events.length === 0 ? (
+                <p className="text-sm text-slate-500">No recent activity</p>
+            ) : (
+                <div className="space-y-1">
+                    {events.map((evt: any, idx: number) => (
+                        <div
+                            key={evt.id ?? idx}
+                            className={`flex items-start gap-3 p-3 rounded-xl hover:bg-white/[0.02] transition-colors border-l-2 ${eventColors[evt.type ?? evt.event_type] || "border-slate-500/30"}`}
+                        >
+                            <div className="mt-0.5">
+                                {eventIcons[evt.type ?? evt.event_type] || <Activity size={14} className="text-slate-500" />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm text-slate-200 leading-snug">
+                                    {evt.title ?? evt.description ?? evt.summary ?? "Event"}
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-1">
+                                    {evt.actor ?? evt.user_id ?? "System"} · {evt.timestamp ? formatDistanceToNow(new Date(evt.timestamp), { addSuffix: true }) : ""}
+                                </p>
+                            </div>
                         </div>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-sm text-slate-200 leading-snug">
-                                {evt.title}
-                            </p>
-                            <p className="text-[11px] text-slate-500 mt-1">
-                                {evt.actor} · {formatDistanceToNow(new Date(evt.timestamp), { addSuffix: true })}
-                            </p>
-                        </div>
-                    </div>
-                ))}
-            </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

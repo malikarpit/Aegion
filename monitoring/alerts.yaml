@@ -1,6 +1,8 @@
 # GCP Cloud Monitoring Alert Policies for Aegion Backend
 # Apply with: gcloud alpha monitoring policies create --policy-from-file=alerts.yaml
 
+# ── Cloud Run Operational Alerts ──
+
 displayName: "Aegion High Error Rate"
 combiner: OR
 conditions:
@@ -34,3 +36,47 @@ conditions:
       aggregations:
         - alignmentPeriod: 60s
           perSeriesAligner: ALIGN_PERCENTILE_95
+
+# ── Council & Governance Alerts (merged from PR2) ──
+
+---
+displayName: "Council High Latency Alert"
+combiner: OR
+conditions:
+  - displayName: "Latency > 5s for 5m"
+    conditionThreshold:
+      filter: 'metric.type="logging.googleapis.com/user/aegion/council_latency" resource.type="global"'
+      comparison: COMPARISON_GT
+      thresholdValue: 5000
+      duration: "300s"
+      aggregations:
+        - alignmentPeriod: "60s"
+          perSeriesAligner: ALIGN_PERCENTILE_95
+
+---
+displayName: "Council Governance Breach"
+combiner: OR
+conditions:
+  - displayName: "High Block Rate (> 10/min)"
+    conditionThreshold:
+      filter: 'metric.type="logging.googleapis.com/user/aegion/governance_blocks" resource.type="global"'
+      comparison: COMPARISON_GT
+      thresholdValue: 10
+      duration: "60s"
+      aggregations:
+        - alignmentPeriod: "60s"
+          perSeriesAligner: ALIGN_RATE
+
+---
+displayName: "Council Error Spike"
+combiner: OR
+conditions:
+  - displayName: "Error Rate > 5%"
+    conditionThreshold:
+      filter: 'metric.type="logging.googleapis.com/user/aegion/council_errors" resource.type="global"'
+      comparison: COMPARISON_GT
+      thresholdValue: 0.05
+      duration: "300s"
+      aggregations:
+        - alignmentPeriod: "60s"
+          perSeriesAligner: ALIGN_RATE

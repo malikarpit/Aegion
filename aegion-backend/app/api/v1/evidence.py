@@ -125,7 +125,7 @@ async def submit_evidence(request: SubmitEvidenceRequest):
     except GovernanceError as e:
         raise HTTPException(status_code=403, detail=str(e))
 
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
     from ...ports.knowledge_graph import GraphNodeType, GraphEdgeType
     from ...core.time import TimeAuthority
     import uuid

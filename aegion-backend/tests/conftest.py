@@ -67,9 +67,13 @@ def _clear_in_memory_store():
 @pytest.fixture(autouse=True)
 def _clear_graph():
     """Clear the in-memory knowledge graph before each test to prevent state leakage."""
-    from app.api.v1.analytics import _graph_service
-    from app.adapters.memory_graph import InMemoryKnowledgeGraph
-    _graph_service.graph = InMemoryKnowledgeGraph()
+    try:
+        from app.services.graph_provider import get_shared_graph_service
+        from app.adapters.memory_graph import InMemoryKnowledgeGraph
+        graph_svc = get_shared_graph_service()
+        graph_svc.graph = InMemoryKnowledgeGraph()
+    except Exception:
+        pass  # Graph service may not be initialized in all test contexts
     yield
 
 app.services.durable_store.PostgresKVStore.set = fake_set

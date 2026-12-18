@@ -3,7 +3,7 @@ E2E Integration Tests for Phase 78-83 Cost Optimization Pipeline
 """
 
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.core.security import get_current_user, AuthorityContext
 
@@ -49,49 +49,81 @@ HEADERS = {
 @pytest.mark.asyncio
 async def test_simple_query_routes_to_child():
     """Phase 78 & 81: Simple query uses the child council (or cascade) with lower token budget."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
-        response = await client.post("/api/v1/council/consult", json={
-            "query": "explain variables",
-            "council_type": "child",
-            "context": {"complexity": "simple"}
-        }, headers=HEADERS)
-        
-        # Expect successful completion
-        assert response.status_code == 200
-        data = response.json()
-        # ACK consult result — has council_type and a response field
-        assert isinstance(data, dict)
-        # Endpoint returns model_dump() of ACKConsultResult — just ensure it's a non-empty dict
-        assert len(data) > 0
+    from unittest.mock import patch, AsyncMock
+    from app.services.council_kernel.types import CouncilResult, CouncilType, CouncilProfile
+
+    mock_result = CouncilResult(
+        council_type=CouncilType.CHILD, profile=CouncilProfile.SIMPLE,
+        query="explain variables", synthesis="Mocked response",
+        consensus_score=0.95,
+    )
+
+    with patch("app.services.council_kernel.engine.CouncilEngine.consult",
+               new_callable=AsyncMock, return_value=mock_result):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/api/v1/council/consult", json={
+                "query": "explain variables",
+                "council_type": "child",
+                "context": {"complexity": "simple"}
+            }, headers=HEADERS)
+
+            assert response.status_code == 200
+            data = response.json()
+            assert isinstance(data, dict)
+            assert len(data) > 0
 
 
 @pytest.mark.asyncio
 async def test_complex_query_uses_full_council():
     """Phase 80: Complex query uses the full formal debate parent council."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
-        response = await client.post("/api/v1/council/consult", json={
-            "query": "Design a globally distributed payment platform with high availability",
-            "council_type": "parent",
-            "context": {"complexity": "complex"}
-        }, headers=HEADERS)
-        
-        assert response.status_code == 200
-        data = response.json()
-        assert isinstance(data, dict)
-        assert len(data) > 0
+    from unittest.mock import patch, AsyncMock
+    from app.services.council_kernel.types import CouncilResult, CouncilType, CouncilProfile
+
+    mock_result = CouncilResult(
+        council_type=CouncilType.PARENT, profile=CouncilProfile.COMPLEX,
+        query="Design a globally distributed payment platform",
+        synthesis="Mocked parent council response",
+        consensus_score=0.88,
+    )
+
+    with patch("app.services.council_kernel.engine.CouncilEngine.consult",
+               new_callable=AsyncMock, return_value=mock_result):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/api/v1/council/consult", json={
+                "query": "Design a globally distributed payment platform with high availability",
+                "council_type": "parent",
+                "context": {"complexity": "complex"}
+            }, headers=HEADERS)
+
+            assert response.status_code == 200
+            data = response.json()
+            assert isinstance(data, dict)
+            assert len(data) > 0
 
 
 @pytest.mark.asyncio
 async def test_speculative_decoding_code_intent():
     """Phase 81: Ensure speculative decoder runs for code_review intents."""
-    async with AsyncClient(app=app, base_url="http://test") as client:
-        response = await client.post("/api/v1/council/consult", json={
-            "query": "Fix this python function: def add(a,b): return a-b",
-            "council_type": "child",
-            "context": {"_gateway_intent": "code_review"}
-        }, headers=HEADERS)
-        
-        assert response.status_code == 200
+    from unittest.mock import patch, AsyncMock
+    from app.services.council_kernel.types import CouncilResult, CouncilType, CouncilProfile
+
+    mock_result = CouncilResult(
+        council_type=CouncilType.CHILD, profile=CouncilProfile.SIMPLE,
+        query="Fix this python function",
+        synthesis="def add(a,b): return a+b",
+        consensus_score=1.0,
+    )
+
+    with patch("app.services.council_kernel.engine.CouncilEngine.consult",
+               new_callable=AsyncMock, return_value=mock_result):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/api/v1/council/consult", json={
+                "query": "Fix this python function: def add(a,b): return a-b",
+                "council_type": "child",
+                "context": {"_gateway_intent": "code_review"}
+            }, headers=HEADERS)
+
+            assert response.status_code == 200
 
 @pytest.mark.asyncio
 async def test_token_budget_limits_extracted():

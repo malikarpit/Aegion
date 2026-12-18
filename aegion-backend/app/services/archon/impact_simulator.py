@@ -167,7 +167,7 @@ class ImpactSimulator:
         
         # Also check explicit BLOCKS edges if they exist: `(proposal)-[:BLOCKS]->(blocked_node)`
         blocking_edges = self.graph.get_edges(source_id=proposal_id, edge_type="BLOCKS")
-        impacted_nodes.extend([edge["target"] for blocking_edges in blocking_edges])
+        impacted_nodes.extend([edge["target"] for edge in blocking_edges])
         
         # 3. Risk Calculation
         # Base risk from tier

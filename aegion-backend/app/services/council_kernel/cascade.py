@@ -58,7 +58,7 @@ class LLMCascade:
 
     DEFAULT_TIERS: List[CascadeTier] = [
         CascadeTier("ollama",   "llama3.1:8b",                       0.00,   0.90, 0),
-        CascadeTier("google",   "gemini-2.0-flash",                  0.25,   0.85, 1),
+        CascadeTier("google",   "gemini-flash-latest",               0.15,   0.85, 1),
         CascadeTier("deepseek", "deepseek-chat",                     0.69,   0.82, 2),
         CascadeTier("mistral",  "mistral-small-latest",              0.20,   0.80, 3),
         CascadeTier("openai",   "gpt-4.1-mini",                     1.00,   0.78, 4),

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   FileCheck,
@@ -42,7 +42,7 @@ import type {
    ══════════════════════════════════════════════════════════════ */
 
 // ── Seed data (replaced by API in production) ──
-const SEED_DECISIONS: Array<{
+const getSeedDecisions = (now: number): Array<{
   id: string;
   title: string;
   tier: GovernanceTier;
@@ -53,7 +53,7 @@ const SEED_DECISIONS: Array<{
   createdAt: number;
   stability: StabilityLevel;
   pipeline: Array<{ stage: "session" | "distillation" | "sentinel" | "archon" | "memory"; status: PipelineStageStatus }>;
-}> = [
+}> => [
   {
     id: "42",
     title: "Use Redis for Session Caching",
@@ -61,12 +61,12 @@ const SEED_DECISIONS: Array<{
     status: "approved",
     confidence: 0.87,
     confidenceEvolution: [
-      { agentId: "a1", agentType: "architecture", value: 0.82, timestamp: Date.now() - 3600000 },
-      { agentId: "a2", agentType: "performance", value: 0.90, timestamp: Date.now() - 2400000 },
-      { agentId: "a3", agentType: "security", value: 0.85, timestamp: Date.now() - 1200000 },
+      { agentId: "a1", agentType: "architecture", value: 0.82, timestamp: now - 3600000 },
+      { agentId: "a2", agentType: "performance", value: 0.90, timestamp: now - 2400000 },
+      { agentId: "a3", agentType: "security", value: 0.85, timestamp: now - 1200000 },
     ],
     trust: "validated",
-    createdAt: Date.now() - 86400000 * 12,
+    createdAt: now - 86400000 * 12,
     stability: "stable",
     pipeline: [
       { stage: "session", status: "completed" },
@@ -83,12 +83,12 @@ const SEED_DECISIONS: Array<{
     status: "pending_approval",
     confidence: 0.72,
     confidenceEvolution: [
-      { agentId: "a1", agentType: "architecture", value: 0.65, timestamp: Date.now() - 1800000 },
-      { agentId: "a2", agentType: "security", value: 0.78, timestamp: Date.now() - 1200000 },
-      { agentId: "a3", agentType: "performance", value: 0.72, timestamp: Date.now() - 600000 },
+      { agentId: "a1", agentType: "architecture", value: 0.65, timestamp: now - 1800000 },
+      { agentId: "a2", agentType: "security", value: 0.78, timestamp: now - 1200000 },
+      { agentId: "a3", agentType: "performance", value: 0.72, timestamp: now - 600000 },
     ],
     trust: "moderate",
-    createdAt: Date.now() - 86400000 * 2,
+    createdAt: now - 86400000 * 2,
     stability: "settling",
     pipeline: [
       { stage: "session", status: "completed" },
@@ -105,11 +105,11 @@ const SEED_DECISIONS: Array<{
     status: "deliberating",
     confidence: 0.58,
     confidenceEvolution: [
-      { agentId: "a1", agentType: "architecture", value: 0.55, timestamp: Date.now() - 3600000 },
-      { agentId: "a2", agentType: "security", value: 0.60, timestamp: Date.now() - 2400000 },
+      { agentId: "a1", agentType: "architecture", value: 0.55, timestamp: now - 3600000 },
+      { agentId: "a2", agentType: "security", value: 0.60, timestamp: now - 2400000 },
     ],
     trust: "novel",
-    createdAt: Date.now() - 86400000,
+    createdAt: now - 86400000,
     stability: "volatile",
     pipeline: [
       { stage: "session", status: "completed" },
@@ -121,11 +121,11 @@ const SEED_DECISIONS: Array<{
   },
 ];
 
-const SEED_ACTIVITY: Array<Partial<SystemEvent> & { user?: string; action: string }> = [
-  { id: "ev1", type: "reeval", priority: "high", title: "Council deliberation on #40 in progress", description: "3 agents active", timestamp: Date.now() - 120000, action: "SYSTEM", user: "system" },
-  { id: "ev2", type: "risk", priority: "normal", title: "Sentinel: auth module velocity above threshold", description: "+0.06 risk", timestamp: Date.now() - 900000, action: "SENTINEL", user: "sentinel" },
-  { id: "ev3", type: "proposal", priority: "normal", title: "Decision #42 approved by Archon", description: "T1 auto-approved", timestamp: Date.now() - 3600000, action: "ARCHON", user: "archon" },
-  { id: "ev4", type: "memory", priority: "low", title: "Memory created: 'Prefer FastAPI over Flask'", description: "From decision #38", timestamp: Date.now() - 18000000, action: "CHRONOS", user: "chronos" },
+const getSeedActivity = (now: number): Array<Partial<SystemEvent> & { user?: string; action: string }> => [
+  { id: "ev1", type: "reeval", priority: "high", title: "Council deliberation on #40 in progress", description: "3 agents active", timestamp: now - 120000, action: "SYSTEM", user: "system" },
+  { id: "ev2", type: "risk", priority: "normal", title: "Sentinel: auth module velocity above threshold", description: "+0.06 risk", timestamp: now - 900000, action: "SENTINEL", user: "sentinel" },
+  { id: "ev3", type: "proposal", priority: "normal", title: "Decision #42 approved by Archon", description: "T1 auto-approved", timestamp: now - 3600000, action: "ARCHON", user: "archon" },
+  { id: "ev4", type: "memory", priority: "low", title: "Memory created: 'Prefer FastAPI over Flask'", description: "From decision #38", timestamp: now - 18000000, action: "CHRONOS", user: "chronos" },
 ];
 
 // ── KPI Card ──
@@ -169,8 +169,8 @@ function KpiCard({
   );
 }
 
-function formatTime(ts: number): string {
-  const diff = Math.floor((Date.now() - ts) / 1000);
+function formatTime(ts: number, now: number): string {
+  const diff = Math.floor((now - ts) / 1000);
   if (diff < 60) return "just now";
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
@@ -179,6 +179,9 @@ function formatTime(ts: number): string {
 
 export default function DashboardPage() {
   const { state } = useSystemContext();
+  const [now] = useState(() => Date.now());
+  const seedDecisions = useMemo(() => getSeedDecisions(now), [now]);
+  const seedActivity = useMemo(() => getSeedActivity(now), [now]);
 
   return (
     <div className="p-6 max-w-[1200px] mx-auto space-y-6">
@@ -192,7 +195,7 @@ export default function DashboardPage() {
             id: "42",
             title: "Use Redis for Session Caching",
             tier: "T1",
-            createdAt: Date.now() - 86400000 * 12,
+            createdAt: now - 86400000 * 12,
             stability: "stable",
             trust: "validated",
           }}
@@ -262,7 +265,7 @@ export default function DashboardPage() {
             </div>
 
             <div className="space-y-2">
-              {SEED_DECISIONS.map((d) => (
+              {seedDecisions.map((d) => (
                 <Link
                   key={d.id}
                   href={`/dashboard/proposals?id=${d.id}`}
@@ -384,7 +387,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="space-y-2">
-            {SEED_ACTIVITY.map((event) => {
+            {seedActivity.map((event) => {
               const isSystem = event.user === "system" || event.user === "sentinel" || event.user === "archon" || event.user === "chronos";
               return (
                 <div
@@ -413,7 +416,7 @@ export default function DashboardPage() {
                       {event.action}
                     </span>
                     <span className="ml-auto mono-data-sm" style={{ color: "var(--text-ghost)" }}>
-                      {event.timestamp ? formatTime(event.timestamp) : ""}
+                      {event.timestamp ? formatTime(event.timestamp, now) : ""}
                     </span>
                   </div>
                   <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>

@@ -102,6 +102,36 @@ async def update_setting(req: UpdateSettingRequest, user: dict = Depends(get_cur
     return await model_settings.update_setting(_workspace_id(user), req.path, req.value)
 
 
+class APIKeyRequest(BaseModel):
+    provider: str
+    key: str
+
+
+@router.post("/keys")
+async def set_api_key(req: APIKeyRequest):
+    """
+    Set an API key for a provider.
+    Updates the environment variable and persists it to the .env file.
+    Does not require a session (exempted in middleware).
+    """
+    import os
+    import dotenv
+    
+    provider_upper = req.provider.upper()
+    env_var_name = f"{provider_upper}_API_KEY"
+    
+    # 1. Update running process
+    os.environ[env_var_name] = req.key
+    
+    # 2. Persist to .env
+    env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
+    if os.path.exists(env_path):
+        dotenv.set_key(env_path, env_var_name, req.key)
+        
+    logger.info(f"Updated API key for {req.provider}")
+    return {"status": "success", "provider": req.provider}
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Preset Management
 # ──────────────────────────────────────────────────────────────────────────────

@@ -57,10 +57,13 @@ def test_list_incidents(client):
 
 
 def test_resolve_incident(client):
-    """Test resolving an incident."""
+    """Test resolving an incident through proper lifecycle."""
     create = client.post("/api/v1/warroom/incidents", json={"title": "Fix Me", "service": "api"})
     id = create.json()["incident_id"]
 
+    # Follow state machine: open → investigating → mitigating → resolved
+    client.patch(f"/api/v1/warroom/incidents/{id}?status_update=investigating")
+    client.patch(f"/api/v1/warroom/incidents/{id}?status_update=mitigated")
     response = client.patch(f"/api/v1/warroom/incidents/{id}?status_update=resolved")
     assert response.status_code == 200
     data = response.json()

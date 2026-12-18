@@ -3,6 +3,13 @@ Aegion API v1 - Sandboxed Terminal Execution.
 
 Terminal execution with policy-enforced sandbox profiles.
 Combines feature (sandboxed terminal profiles) and feature (built-in terminal).
+
+SECURITY NOTE (Task 7.4):
+    Execution uses asyncio.create_subprocess_shell() — host-level, NOT containerized.
+    Isolation is enforced via regex-based allow/block lists per profile.
+    The "unrestricted" profile is admin-only.
+    For production deployments requiring full isolation, wrap execution in a
+    container runtime (e.g., gVisor, Firecracker) at the infrastructure layer.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status

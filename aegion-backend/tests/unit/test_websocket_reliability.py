@@ -11,19 +11,23 @@ from app.api.v1.websocket import manager
 # Mocks for auth and DB
 @pytest.fixture
 def mock_auth_and_db():
-    with patch("app.core.auth_config.verify_token", new_callable=AsyncMock) as mock_token, \
-         patch("app.adapters.firestore.workspace_repository.FirestoreWorkspaceRepository") as mock_repo_cls:
-        
+    with patch("app.core.auth_config.verify_token", new_callable=AsyncMock) as mock_token:
         # Setup token verification
         mock_token.return_value = {"uid": "user-1", "role": "developer"}
         
-        # Setup workspace membership
-        mock_repo = mock_repo_cls.return_value
-        mock_member = MagicMock()
-        mock_member.role = "developer" # simple attribute or enum
-        mock_repo.get_member = AsyncMock(return_value=mock_member)
-        
-        yield mock_token, mock_repo
+        # Mock the supabase workspace membership check to return a valid user
+        with patch("app.api.v1.websocket.get_supabase_client", create=True) as mock_get_client, \
+             patch("app.db.supabase_client.get_supabase_client") as mock_get_client2:
+            mock_client = MagicMock()
+            mock_table = MagicMock()
+            mock_table.select.return_value = mock_table
+            mock_table.eq.return_value = mock_table
+            mock_table.execute.return_value = MagicMock(data=[{"role": "developer"}])
+            mock_client.table.return_value = mock_table
+            mock_get_client.return_value = mock_client
+            mock_get_client2.return_value = mock_client
+            
+            yield mock_token, mock_client
 
 @pytest.mark.asyncio
 async def test_websocket_sequence_ids(mock_auth_and_db):

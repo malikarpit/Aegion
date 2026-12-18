@@ -49,6 +49,7 @@ class BatchProcessor:
         query: str,
         priority: str = "deferred",
         metadata: Optional[Dict] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict:
         """
         Add a query to the processing queue.
@@ -73,7 +74,23 @@ class BatchProcessor:
 
         try:
             from ..db.supabase_client import get_supabase_client
-            result = get_supabase_client().table("batch_queue").insert(job).execute()
+            client = get_supabase_client()
+
+            # Idempotency: reject duplicate enqueue if key already exists
+            if idempotency_key:
+                existing = (
+                    client.table("batch_queue")
+                    .select("id")
+                    .eq("workspace_id", workspace_id)
+                    .eq("metadata->>idempotency_key", idempotency_key)
+                    .execute()
+                )
+                if existing.data:
+                    logger.info(f"Batch enqueue skipped (idempotency_key={idempotency_key} exists)")
+                    return existing.data[0]
+                job["metadata"]["idempotency_key"] = idempotency_key
+
+            result = client.table("batch_queue").insert(job).execute()
             return result.data[0] if result.data else job
         except Exception as exc:
             logger.warning(f"Batch enqueue DB write failed (returning in-memory job): {exc}")
@@ -135,15 +152,20 @@ class BatchProcessor:
                     logger.info(f"Batch job {job_id} completed")
 
                 except Exception as exc:
+                    # Dead-letter: increment retry_count, mark failed if max exceeded
+                    retry_count = (job.get("metadata") or {}).get("retry_count", 0) + 1
+                    max_retries = 3
+                    new_status = "queued" if retry_count < max_retries else "dead_letter"
                     try:
                         client.table("batch_queue").update({
-                            "status": "failed",
+                            "status": new_status,
                             "error":  str(exc)[:500],
+                            "metadata": {**(job.get("metadata") or {}), "retry_count": retry_count},
                         }).eq("id", job_id).execute()
                     except Exception:
                         pass
-                    results.append({"job_id": job_id, "status": "failed", "error": str(exc)})
-                    logger.warning(f"Batch job {job_id} failed: {exc}")
+                    results.append({"job_id": job_id, "status": new_status, "error": str(exc), "retry_count": retry_count})
+                    logger.warning(f"Batch job {job_id} failed (retry {retry_count}/{max_retries}): {exc}")
 
         except Exception as exc:
             logger.error(f"Batch processor setup failed: {exc}")
@@ -153,7 +175,7 @@ class BatchProcessor:
     async def get_status(self, workspace_id: str) -> List[Dict]:
         """List all batch jobs for a workspace."""
         try:
-            from ...db.supabase_client import get_supabase_client
+            from ..db.supabase_client import get_supabase_client
             result = (
                 get_supabase_client()
                 .table("batch_queue")
@@ -173,23 +195,6 @@ batch_processor = BatchProcessor()
 
 
 # ---------------------------------------------------------------------------
-# SQL migration (run once in Supabase):
+# LEGACY: This inline SQL is superseded by
+#   supabase/migrations/20260424000001_missing_tables.sql
 # ---------------------------------------------------------------------------
-BATCH_QUEUE_SQL = """
-CREATE TABLE IF NOT EXISTS batch_queue (
-    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    workspace_id     UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-    query            TEXT NOT NULL,
-    priority         TEXT NOT NULL DEFAULT 'deferred',
-    status           TEXT NOT NULL DEFAULT 'queued',  -- queued | processing | completed | failed
-    metadata         JSONB DEFAULT '{}',
-    result           JSONB,
-    error            TEXT,
-    scheduled_after  TIMESTAMPTZ NOT NULL,
-    created_at       TIMESTAMPTZ DEFAULT now(),
-    completed_at     TIMESTAMPTZ
-);
-CREATE INDEX IF NOT EXISTS idx_batch_queue_ready
-    ON batch_queue(status, scheduled_after)
-    WHERE status = 'queued';
-"""

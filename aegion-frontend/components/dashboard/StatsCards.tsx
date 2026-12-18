@@ -1,7 +1,7 @@
 "use client";
 
 import { TrendingUp, TrendingDown, Layers, FileCheck, CheckCircle2, DollarSign } from "lucide-react";
-import { MOCK_STATS } from "@/lib/mock-data";
+import { useHealth, useGovernance } from "@/lib/hooks/useApi";
 
 interface StatCardProps {
     title: string;
@@ -36,32 +36,51 @@ function StatCard({ title, value, change, icon, prefix = "" }: StatCardProps) {
 }
 
 export function StatsCards() {
-    const stats = MOCK_STATS;
+    const { data: health, loading: healthLoading } = useHealth();
+    const { data: governance, loading: govLoading } = useGovernance();
+
+    // Derive stats from API data, with safe fallbacks
+    const activeSessions = health?.active_sessions ?? governance?.active_sessions ?? 0;
+    const pendingProposals = governance?.pending_approvals ?? governance?.pending_proposals ?? 0;
+    const totalDecisions = governance?.total_decisions ?? 0;
+    const costToday = governance?.cost_today ?? health?.cost_24h ?? 0;
+
+    const isLoading = healthLoading || govLoading;
+
+    if (isLoading) {
+        return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[...Array(4)].map((_, i) => (
+                    <div key={i} className="glass-card p-5 h-28 skeleton" />
+                ))}
+            </div>
+        );
+    }
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
                 title="Active Sessions"
-                value={stats.activeSessions}
-                change={stats.sessionChange}
+                value={activeSessions}
+                change={0}
                 icon={<Layers size={18} />}
             />
             <StatCard
                 title="Pending Proposals"
-                value={stats.pendingProposals}
-                change={stats.proposalChange}
+                value={pendingProposals}
+                change={0}
                 icon={<FileCheck size={18} />}
             />
             <StatCard
                 title="Total Decisions"
-                value={stats.totalDecisions}
-                change={stats.decisionChange}
+                value={totalDecisions}
+                change={0}
                 icon={<CheckCircle2 size={18} />}
             />
             <StatCard
                 title="Cost (24h)"
-                value={stats.costToday.toFixed(2)}
-                change={stats.costChange}
+                value={Number(costToday).toFixed(2)}
+                change={0}
                 icon={<DollarSign size={18} />}
                 prefix="$"
             />

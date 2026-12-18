@@ -43,7 +43,8 @@ HEADERS = {
 def _seed_decision_and_proposal(original_id: str, proposal_id: str):
     """Seed an original decision and an approved proposal in graph."""
     async def _setup():
-        from app.api.v1.analytics import _graph_service
+        from app.services.graph_provider import get_shared_graph_service
+        _graph_service = get_shared_graph_service()
         # Original decision
         await _graph_service.graph.add_node(
             node_type=GraphNodeType.DECISION,
@@ -96,7 +97,8 @@ class TestPersistNewDecision:
 
         # Verify new node in graph
         async def _check():
-            from app.api.v1.analytics import _graph_service
+            from app.services.graph_provider import get_shared_graph_service
+            _graph_service = get_shared_graph_service()
             node = await _graph_service.graph.get_node(new_id)
             assert node is not None
             assert node.properties.get("status") == "approved"
@@ -123,7 +125,8 @@ class TestOriginalMarkedSuperseded:
         )
 
         async def _check():
-            from app.api.v1.analytics import _graph_service
+            from app.services.graph_provider import get_shared_graph_service
+            _graph_service = get_shared_graph_service()
             node = await _graph_service.graph.get_node("dec-mark-001")
             assert node is not None
             assert node.properties.get("status") == "superseded"
@@ -151,7 +154,8 @@ class TestSupersedesEdge:
         new_id = response.json()["new_decision_id"]
 
         async def _check():
-            from app.api.v1.analytics import _graph_service
+            from app.services.graph_provider import get_shared_graph_service
+            _graph_service = get_shared_graph_service()
             edges = await _graph_service.graph.get_edges(
                 source_id=new_id,
                 edge_type=GraphEdgeType.SUPERSEDES
@@ -183,7 +187,8 @@ class TestReSupersessionBlocked:
 
         # Seed another approved proposal
         async def _seed_second():
-            from app.api.v1.analytics import _graph_service
+            from app.services.graph_provider import get_shared_graph_service
+            _graph_service = get_shared_graph_service()
             await _graph_service.graph.add_node(
                 node_type=GraphNodeType.PROPOSAL,
                 node_id="prop-resup-002",
@@ -221,7 +226,8 @@ class TestLineageOrder:
         """Lineage should order: 0 (root) → 1 → 2."""
         # Seed chain: dec-chain-A → dec-chain-B → dec-chain-C
         async def _setup():
-            from app.api.v1.analytics import _graph_service
+            from app.services.graph_provider import get_shared_graph_service
+            _graph_service = get_shared_graph_service()
             await _graph_service.graph.add_node(
                 GraphNodeType.DECISION, "dec-chain-A",
                 {"decided_at": "2026-01-01T00:00:00Z", "status": "approved"}

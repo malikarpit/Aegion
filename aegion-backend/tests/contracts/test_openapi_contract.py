@@ -45,7 +45,7 @@ class TestOpenAPIContract:
         schema = resp.json()
         assert "openapi" in schema
         assert "paths" in schema
-        assert schema["info"]["title"] == "Aegion Backend"
+        assert schema["info"]["title"] == "Aegion API"
 
     def test_all_route_groups_present(self):
         """Every expected route group has at least one path in the schema."""

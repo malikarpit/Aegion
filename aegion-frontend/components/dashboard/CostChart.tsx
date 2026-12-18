@@ -10,7 +10,8 @@ import {
     ResponsiveContainer,
     Legend,
 } from "recharts";
-import { MOCK_COST_OVER_TIME } from "@/lib/mock-data";
+import { useUsageAnalytics } from "@/lib/hooks/useApi";
+import { useMemo } from "react";
 
 const COLORS = {
     openai: "#22c55e",
@@ -48,6 +49,25 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
 }
 
 export function CostChart() {
+    const { data: analytics, loading } = useUsageAnalytics("30d", "day");
+
+    // Transform API response to chart format
+    const chartData = useMemo(() => {
+        if (!analytics?.data && !Array.isArray(analytics)) return [];
+        const rows = Array.isArray(analytics) ? analytics : analytics.data ?? [];
+        return rows.map((row: any) => ({
+            date: row.date ?? row.period ?? "",
+            openai: row.openai ?? row.cost_by_provider?.openai ?? 0,
+            anthropic: row.anthropic ?? row.cost_by_provider?.anthropic ?? 0,
+            google: row.google ?? row.cost_by_provider?.google ?? 0,
+            deepseek: row.deepseek ?? row.cost_by_provider?.deepseek ?? 0,
+        }));
+    }, [analytics]);
+
+    if (loading) {
+        return <div className="glass-card-static p-6 h-[360px] skeleton" />;
+    }
+
     return (
         <div className="glass-card-static p-6">
             <div className="flex items-center justify-between mb-6">
@@ -74,7 +94,7 @@ export function CostChart() {
 
             <div className="h-[280px]">
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={MOCK_COST_OVER_TIME}>
+                    <AreaChart data={chartData}>
                         <defs>
                             {Object.entries(COLORS).map(([key, color]) => (
                                 <linearGradient

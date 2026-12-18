@@ -1,4 +1,4 @@
-.PHONY: bootstrap test smoke dev lint clean help
+.PHONY: bootstrap test smoke dev lint clean help start-all stop-all status dev-organism dev-frontend dev-all
 
 # ─── Phase 91: One-Command Local Bootstrap ───
 
@@ -12,18 +12,18 @@ bootstrap: ## Full setup: venv, deps, Supabase, migrations, smoke
 	@./scripts/bootstrap.sh
 
 test: ## Run full backend test suite
-	cd aegion-backend && python -m pytest tests/ -x -q --tb=short
+	cd aegion-backend && .venv/bin/python -m pytest tests/ -x -q --tb=short
 
 smoke: ## Quick config + import validation (<10s)
 	@echo "→ Smoke testing backend config..."
-	cd aegion-backend && python -c \
+	cd aegion-backend && .venv/bin/python -c \
 		"from app.core.config import settings; print('✅ Config loaded:', settings.APP_NAME)"
 	@echo "→ Smoke testing core imports..."
-	cd aegion-backend && python -c \
+	cd aegion-backend && .venv/bin/python -c \
 		"from app.services.graph_provider import get_shared_graph; print('✅ Graph provider OK')"
-	cd aegion-backend && python -c \
+	cd aegion-backend && .venv/bin/python -c \
 		"from app.services.session_manager import get_session_manager; print('✅ Session manager OK')"
-	cd aegion-backend && python -c \
+	cd aegion-backend && .venv/bin/python -c \
 		"from app.adapters.postgres.council_store import PostgresCouncilStore; print('✅ Council store OK')"
 	@echo "✅ All smoke tests passed"
 
@@ -31,18 +31,32 @@ dev: ## Start Supabase + backend dev server
 	@echo "→ Starting Supabase..."
 	supabase start || true
 	@echo "→ Starting backend..."
-	cd aegion-backend && uvicorn app.main:app --reload --port 8000
+	cd aegion-backend && .venv/bin/uvicorn app.main:app --reload --port 8000
 
-dev-frontend: ## Start Next.js frontend dev server
+dev-frontend: ## Start Next.js dashboard on :3000
 	cd aegion-frontend && npm run dev
 
-dev-all: ## Start all services (backend + frontend)
+dev-organism: ## Start 3D organism frontend on :3001
+	cd aegion-organism && npm run dev -- --port 3001
+
+dev-all: ## Start backend + both frontends (old: backend + dashboard only)
 	@$(MAKE) dev &
 	@sleep 3
-	@$(MAKE) dev-frontend
+	@$(MAKE) dev-frontend &
+	@sleep 2
+	@$(MAKE) dev-organism
+
+start-all: ## Launch all 5 components (backend + both frontends + instructions for extensions)
+	@./start-aegion.sh
+
+stop-all: ## Stop all running Aegion components
+	@./start-aegion.sh --stop
+
+status: ## Show status of all Aegion components
+	@./start-aegion.sh --status
 
 lint: ## Lint backend + frontend + extension
-	cd aegion-backend && python -m ruff check . || true
+	cd aegion-backend && .venv/bin/python -m ruff check . || true
 	cd aegion-frontend && npm run lint || true
 	cd aegion-vscode && npm run compile || true
 
@@ -53,4 +67,4 @@ clean: ## Remove caches and build artifacts
 	@echo "✅ Cleaned caches"
 
 benchmark: ## Run SWE-bench Lite subset (Phase 110)
-	cd aegion-backend && python scripts/swe_bench_runner.py --subset 30
+	cd aegion-backend && .venv/bin/python scripts/swe_bench_runner.py --subset 30

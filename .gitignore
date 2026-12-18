@@ -151,6 +151,8 @@ docker-compose.override.yml
 # ---------- Generated Docs ----------
 **/*.pdf
 **/*.html
+!site/
+!site/*.html
 oldwork
 
 # ---------- Build Script (never commit) ----------
@@ -170,8 +172,27 @@ bandit-report.json
 .dmypy.json
 dmypy.json
 
-# ---------- Ignored Legacy & Temporary Folders ----------
+# ---------- Stashed / Internal Working Files ----------
+_internal/
+ss/
+.aegion_pids
+*.docx
+extracted_img_*.png
+PRESENTATION_MASTER.md
+generate_report.js
+/package.json
+seed_chronos.py
+seed_chronos_native.py
+seed_memory_native.py
+test_curl.sh
+test_council.sh
+aegion-backend/append_memory.py
+aegion-backend/test_hang.py
+aegion-backend/test_e2e.sh
+/data/
+.agents/
+
+# ---------- WIP Projects (not yet committed) ----------
+# aegion-extension/ and aegion-organism/ are active WIP — tracked separately
 aegion-extension/
 aegion-organism/
-scratch/
-work after 19 april/

@@ -18,12 +18,12 @@ describe('Badge Component', () => {
 
   it('renders with variants correctly', () => {
     const { container: neutralContainer } = render(<Badge variant="neutral">Neutral</Badge>);
-    expect((neutralContainer.firstChild as HTMLElement).className).toContain('bg-white/5');
-    expect((neutralContainer.firstChild as HTMLElement).className).toContain('text-slate-400');
+    const neutralEl = neutralContainer.firstChild as HTMLElement;
+    expect(neutralEl.style.color).toContain('var(--text-secondary)');
 
     const { container: successContainer } = render(<Badge variant="success">Success</Badge>);
-    expect((successContainer.firstChild as HTMLElement).className).toContain('bg-emerald-500/10');
-    expect((successContainer.firstChild as HTMLElement).className).toContain('text-emerald-400');
+    const successEl = successContainer.firstChild as HTMLElement;
+    expect(successEl.style.color).toContain('var(--status-success)');
   });
 
   it('renders dot indicator when dot is true', () => {

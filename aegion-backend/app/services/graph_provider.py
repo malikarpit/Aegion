@@ -201,7 +201,9 @@ def get_shared_graph() -> KnowledgeGraphPort:
     """Get the raw graph adapter (for low-level operations)."""
     global _shared_graph, _shared_service, _backend_type
     if _shared_graph is None:
-        backend = os.getenv("GRAPH_BACKEND", "postgres").lower()
+        from ..core.config import settings as _cfg
+        _default_backend = "memory" if _cfg.storage_mode == "LOCAL" else "postgres"
+        backend = os.getenv("GRAPH_BACKEND", _default_backend).lower()
         if backend == "postgres":
             logger.info("Creating PostgresKnowledgeGraph backend (Phase 87)")
             _shared_graph = PostgresKnowledgeGraph(
@@ -287,8 +289,10 @@ async def initialize_graph(
 
     _snapshot_path = snapshot_path
     
-    # Determine backend
-    backend = os.getenv("GRAPH_BACKEND", "postgres").lower()
+    # Determine backend — LOCAL mode defaults to memory, TEAM to postgres
+    from ..core.config import settings as _cfg
+    _default_backend = "memory" if _cfg.storage_mode == "LOCAL" else "postgres"
+    backend = os.getenv("GRAPH_BACKEND", _default_backend).lower()
     _backend_type = backend
     
     if backend == "neo4j":

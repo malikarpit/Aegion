@@ -22,7 +22,6 @@ from ..middleware.session_security import (
 
 class SessionGuardMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        # 0. Strict Exempt List (Public/Safe Endpoints)
         EXEMPT_ROUTES = {
             "/",
             "/health",
@@ -32,19 +31,27 @@ class SessionGuardMiddleware(BaseHTTPMiddleware):
             "/api/v1/health",
             "/api/v1/health/live",
             "/api/v1/health/ready",
+            "/api/v1/model-settings/keys",
         }
+
+        # Auth routes are bootstrap endpoints — no session exists yet
+        AUTH_PREFIX = "/api/v1/auth"
         
-        if request.url.path in EXEMPT_ROUTES:
+        # Mock Supabase handles its own auth or is internal
+        MOCK_SUPABASE_PREFIX = "/mock-supabase"
+
+        if request.url.path in EXEMPT_ROUTES or request.url.path.startswith(AUTH_PREFIX) or request.url.path.startswith(MOCK_SUPABASE_PREFIX):
             return await call_next(request)
 
         # 1. Enforce Session ID (Except for creation endpoints)
         session_id = request.headers.get("X-Aegion-Session")
         # Special exemption for session creation - they don't have an ID yet
         is_session_start = request.url.path.endswith("/sessions/start")
+        is_session_active = request.url.path.endswith("/sessions/active")
 
-        if not session_id and not is_session_start:
+        if not session_id and not is_session_start and not is_session_active:
             logger.warning("Blocked request missing Session ID", path=request.url.path)
-            return await self._reject(401, "Missing X-Aegion-Session header")
+            return await self._reject(401, f"Missing X-Aegion-Session header for path {request.url.path}")
 
         # 2. Enforce Intent Declaration (Provenance) - NO FALLBACKS
         intent = request.headers.get("X-Aegion-Intent")

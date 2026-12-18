@@ -2,58 +2,34 @@ name: Release Gate
 
 on:
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Target release tag (e.g. v0.5.0-beta)'
+        required: false
+        default: 'v0.5.0-beta'
 
 permissions: read-all
 
 jobs:
   backend-gate:
     name: Backend Gate
-    needs: governance-gate
-    uses: aegion/aegion/.github/workflows/backend-ci.yml@main
+    uses: ./.github/workflows/backend-ci.yml
+
+  frontend-gate:
+    name: Frontend Gate
+    uses: ./.github/workflows/frontend-ci.yml
 
   extension-gate:
     name: Extension Gate
-    needs: governance-gate
-    uses: aegion/aegion/.github/workflows/extension-ci.yml@main
+    uses: ./.github/workflows/extension-ci.yml
 
-  governance-gate:
-    name: Governance Invariant Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: pip install requests
-      - name: Verify Governance Invariants
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/verify_governance_invariants.py --repo ${{ github.repository }}
-
-  security-scan:
-    name: Security Scan
-    needs: governance-gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      
-      # Trivy Scan (Filesystem)
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          format: 'table'
-          exit-code: '1'
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'CRITICAL,HIGH'
+  security-gate:
+    name: Security Gate
+    uses: ./.github/workflows/security.yml
 
   release-ready:
     name: Release Ready
-    needs: [backend-gate, extension-gate, security-scan]
+    needs: [backend-gate, frontend-gate, extension-gate, security-gate]
     runs-on: ubuntu-latest
     steps:
       - name: Release Readiness Check

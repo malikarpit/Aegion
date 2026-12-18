@@ -199,6 +199,19 @@ class CouncilEngine:
         context["_is_sub_council"] = is_sub_council
         config = self._get_config(workspace_id)
 
+        # ── Single-provider fast path ──
+        # When only 1 provider is registered (e.g. free-tier Gemini), bypass
+        # pipeline stages that make additional LLM calls (gateway, RAG, speculative)
+        # to avoid hitting rate limits.
+        single_provider_mode = len(self.model_router.providers) <= 1
+        if single_provider_mode:
+            config.gateway_enabled = False
+            config.rag_enabled = False
+            config.speculative_enabled = False
+            config.adaptive_council_enabled = False
+            config.context_pruning_enabled = False
+            logger.debug("Single-provider mode: bypassing gateway/RAG/adaptive pipeline")
+
         # Step 0 — Constitutional AI pre-check (safety-critical, ON by default)
         if config.constitution_enforcement:
             try:
@@ -279,7 +292,7 @@ class CouncilEngine:
         # Step 0.7 — Context Window Pruning (Phase 79)
         if config.context_pruning_enabled and context.get("conversation"):
             try:
-                from ..services.context_pruner import context_pruner
+                from ..context_pruner import context_pruner
                 pruned = await context_pruner.prune(
                     context["conversation"],
                     model_router=self.model_router,
@@ -297,9 +310,13 @@ class CouncilEngine:
                 logger.error(f"Context pruning failed: {exc}", exc_info=True)
 
         # Step 1 — Check pgvector semantic cache first, fallback to in-process
-        cached = await self._check_semantic_cache(workspace_id, query)
-        if cached is None:
+        # Skip pgvector cache in single-provider mode (avoids CodeBERT download)
+        if single_provider_mode:
             cached = self._cache.get(workspace_id, query)
+        else:
+            cached = await self._check_semantic_cache(workspace_id, query)
+            if cached is None:
+                cached = self._cache.get(workspace_id, query)
         if cached:
             logger.info(f"Cache HIT for workspace={workspace_id}")
             return CouncilResult(
@@ -367,19 +384,21 @@ class CouncilEngine:
 
         # Step 4 — Cache the result
         if result.synthesis and not result.synthesis.startswith("⛔"):
-            # pgvector cache
-            await self._store_semantic_cache(
-                workspace_id, query, result.synthesis,
-                result.models_used[0] if result.models_used else "unknown",
-            )
-            # In-process fallback
+            if not single_provider_mode:
+                # pgvector cache (skip in single-provider mode)
+                await self._store_semantic_cache(
+                    workspace_id, query, result.synthesis,
+                    result.models_used[0] if result.models_used else "unknown",
+                )
+            # In-process fallback (always)
             self._cache.put(
                 workspace_id, query, result.synthesis,
                 result.models_used[0] if result.models_used else "unknown",
             )
 
-        # Step 5 — Cost tracking (best-effort, non-blocking)
-        asyncio.create_task(self._track_cost(workspace_id, result, council_type))
+        # Step 5 — Cost tracking (best-effort, non-blocking; skip in single-provider local mode)
+        if not single_provider_mode:
+            asyncio.create_task(self._track_cost(workspace_id, result, council_type))
 
         return result
 

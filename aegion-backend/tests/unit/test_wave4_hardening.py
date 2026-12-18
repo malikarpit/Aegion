@@ -110,7 +110,8 @@ def freeze_system(mock_auth):
 
     # Create a frozen archon instance
     frozen_archon = ArchonGates()
-    frozen_archon.activate_freeze(actor_id="admin", reason="test freeze")
+    import asyncio
+    asyncio.run(frozen_archon.activate_freeze(actor_id="admin", reason="test freeze"))
 
     # Override the FastAPI dependency so all routes see the frozen archon
     app.dependency_overrides[get_archon] = lambda: frozen_archon

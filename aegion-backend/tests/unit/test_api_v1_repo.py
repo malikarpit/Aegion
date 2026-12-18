@@ -55,9 +55,14 @@ def get_mock_user():
         permissions=["repo:read"]
     )
 
-# Override dependencies
-app.dependency_overrides[get_service] = get_mock_service
-app.dependency_overrides[get_current_user] = get_mock_user
+@pytest.fixture(autouse=True)
+def setup_overrides():
+    """Ensure dependency overrides are set before each test."""
+    app.dependency_overrides[get_service] = get_mock_service
+    app.dependency_overrides[get_current_user] = get_mock_user
+    yield
+    app.dependency_overrides.pop(get_service, None)
+    app.dependency_overrides.pop(get_current_user, None)
 
 def test_get_file_details():
     response = client.get("/api/v1/repo/file/main.py")

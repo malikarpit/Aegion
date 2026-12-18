@@ -82,7 +82,7 @@ def test_drift_check_empty_periods(client):
 def test_drift_status_endpoint(client):
     """GET /sentinel/drift/{workspace_id}/status should return drift summary."""
     resp = client.get(
-        "/api/v1/sentinel/drift/ws-1/status",
+        "/api/v1/sentinel/analytics/drift/ws-1/status",
         headers=MOCK_HEADERS,
     )
     assert resp.status_code == 200

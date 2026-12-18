@@ -54,14 +54,13 @@ async def test_sandbox_allows_subprocess_in_development():
     runner._environment = "development"
     runner._docker_available = False
 
-    with patch("asyncio.wait_for") as mock_wait:
-        mock_proc = AsyncMock()
-        mock_proc.communicate = AsyncMock(return_value=(b"hello", b""))
-        mock_proc.returncode = 0
-        mock_wait.return_value = mock_proc
+    mock_proc = AsyncMock()
+    mock_proc.communicate = AsyncMock(return_value=(b"hello", b""))
+    mock_proc.returncode = 0
 
+    with patch("asyncio.create_subprocess_shell", return_value=mock_proc):
         output, code, violations = await runner.run("echo hello", timeout_sec=5.0)
-        assert "UNSANDBOXED" in violations[0]
+        assert any("UNSANDBOXED" in v for v in violations)
 
 
 @pytest.mark.asyncio

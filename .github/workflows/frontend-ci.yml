@@ -1,0 +1,42 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: ./aegion-frontend
+
+jobs:
+  build-and-test:
+    name: Next.js Build & Vitest (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run Vitest unit suite
+        run: npm test
+
+      - name: Build Next.js production bundle
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+          NEXT_PUBLIC_FIREBASE_API_KEY: demo-ci-firebase-api-key
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: aegion-ci.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: aegion-ci
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: aegion-ci.appspot.com
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "000000000000"
+          NEXT_PUBLIC_FIREBASE_APP_ID: "1:000000000000:web:ci"
+        run: npm run build

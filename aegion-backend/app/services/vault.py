@@ -52,6 +52,14 @@ class LocalVault:
         """Load secrets from Supabase on startup."""
         if self._initialized:
             return
+        
+        from ..core.config import settings
+        if settings.storage_mode == "LOCAL":
+            self._initialized = True
+            from ..core.logging import logger
+            logger.info("Vault initialized: skipping DB load in LOCAL mode")
+            return
+            
         try:
             from ..db.supabase_client import get_supabase_client
             result = (

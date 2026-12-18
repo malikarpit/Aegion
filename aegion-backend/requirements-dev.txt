@@ -1,8 +1,9 @@
-# Aegion Backend - Development Dependencies
-# Install: pip install -r requirements-dev.txt
-
+# Aegion Backend - Development & CI Test Dependencies
 -r requirements.txt
 
 pytest>=8.0.0,<9.0.0
-black>=24.0.0,<25.0.0
-isort>=5.13.0,<6.0.0
+pytest-asyncio>=0.24.0
+hypothesis>=6.100.0
+bandit>=1.7.0
+black>=24.0.0
+isort>=5.13.0

@@ -41,7 +41,8 @@ async def test_get_decision_graph_empty(client):
 @pytest.mark.anyio
 async def test_get_decision_graph_with_data(client):
     """Test graph retrieval with nodes and edges."""
-    from app.api.v1.analytics import _graph_service
+    from app.services.graph_provider import get_shared_graph_service
+    _graph_service = get_shared_graph_service()
     
     # Setup test data
     ws = "graph-test-ws"
@@ -90,7 +91,8 @@ async def test_get_decision_graph_with_data(client):
 @pytest.mark.anyio
 async def test_get_decision_graph_integrity(client):
     """Test that graph does not contain orphan edges."""
-    from app.api.v1.analytics import _graph_service
+    from app.services.graph_provider import get_shared_graph_service
+    _graph_service = get_shared_graph_service()
     
     # Create an edge without a valid target (simulated corruption or partial sync)
     # Note: In a real graph DB, constraints usually prevent this, but we test the API response filtering

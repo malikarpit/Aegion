@@ -206,6 +206,12 @@ GOOGLE_MODELS: Dict[str, ModelSpec] = {
         (ModelCapability.TEXT, ModelCapability.CODE, ModelCapability.VISION,
          ModelCapability.FUNCTION_CALLING, ModelCapability.JSON_MODE, ModelCapability.LONG_CONTEXT),
         tier=1),
+    "gemini-flash-latest": ModelSpec(
+        "gemini-flash-latest", "google", "Gemini Flash Latest",
+        1_048_576, 8_192, 0.10, 0.40,
+        (ModelCapability.TEXT, ModelCapability.CODE, ModelCapability.VISION,
+         ModelCapability.FUNCTION_CALLING, ModelCapability.JSON_MODE, ModelCapability.LONG_CONTEXT),
+        tier=1),
     "gemini-1.5-pro": ModelSpec(
         "gemini-1.5-pro", "google", "Gemini 1.5 Pro",
         2_000_000, 8_192, 1.25, 5.00,
@@ -545,7 +551,7 @@ class GeminiProvider(LLMProvider):
     def __init__(self, api_key: str) -> None:
         self.api_key = api_key
 
-    async def _raw_generate(self, prompt: str, model: str = "gemini-2.5-flash-preview-05-20", system_prompt: Optional[str] = None, **kwargs) -> ModelResponse:
+    async def _raw_generate(self, prompt: str, model: str = "gemini-flash-latest", system_prompt: Optional[str] = None, **kwargs) -> ModelResponse:
         start = time.monotonic()
         contents = []
         if system_prompt:
@@ -1153,6 +1159,10 @@ class ModelRouter:
         For CRITICAL profile, selects frontier (best) models.
         For other profiles, selects cheapest-first.
         Optionally filters by required capabilities.
+
+        Mono-provider fallback: when only one provider is registered,
+        uses multiple models from that provider to fill all council slots.
+        This enables full debate/peer-review with a single API key.
         """
         available = set(self.providers.keys())
         if not available:
@@ -1178,6 +1188,24 @@ class ModelRouter:
                     continue
 
             selected.append((pname, model_id))
+
+        # ── Mono-provider fallback ──
+        # When only 1 provider is registered and we need more models,
+        # fill remaining slots with different models from the same provider.
+        if len(selected) < count and len(available) == 1:
+            sole_provider = list(available)[0]
+            # Collect all catalog models for this provider, sorted by tier (cheapest first)
+            provider_models = sorted(
+                [s for s in MODEL_CATALOG.values() if s.provider == sole_provider and not s.deprecated],
+                key=lambda s: (s.tier, s.input_price_per_m),
+            )
+            already_selected = {m for _, m in selected}
+            for spec in provider_models:
+                if len(selected) >= count:
+                    break
+                if spec.model_id not in already_selected:
+                    selected.append((sole_provider, spec.model_id))
+                    already_selected.add(spec.model_id)
 
         return selected
 

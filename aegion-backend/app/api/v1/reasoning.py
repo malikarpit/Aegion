@@ -32,7 +32,7 @@ async def query_decisions(
     
     Replaces generic queryMemory('decisions') with typed filtering.
     """
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
 
     # Fetch decisions from graph
     all_decisions = await _graph_service.list_decisions(
@@ -89,7 +89,7 @@ async def query_evidence(
     
     Provides structured access to evidence rather than generic search.
     """
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
 
     evidence_nodes = await _graph_service.get_evidence_for_proposal(proposal_id)
 
@@ -129,7 +129,7 @@ async def query_provenance(
     Get full provenance chain for a decision.
     Shows the complete audit trail: who proposed, who approved, what evidence supported.
     """
-    from .analytics import _graph_service
+    from ...services.graph_provider import get_shared_graph_service; _graph_service = get_shared_graph_service()
 
     provenance = await _graph_service.get_decision_provenance(
         decision_id=decision_id,

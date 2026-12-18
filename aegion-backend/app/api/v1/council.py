@@ -468,6 +468,14 @@ async def ack_consult(
         query = compressed["text"]
 
     engine = _ack_engine(request)
+
+    # Fail fast if no LLM providers are configured (avoids infinite hang)
+    if not engine.model_router.providers:
+        raise HTTPException(
+            status_code=503,
+            detail="No LLM providers configured. Add at least one API key (e.g. GOOGLE_API_KEY) to .env and restart."
+        )
+
     result = await engine.consult(workspace_id, query, council_type, context)
 
     # Persist result for audit trail (best-effort)

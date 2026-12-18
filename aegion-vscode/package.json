@@ -8,11 +8,11 @@
     "icon": "resources/aegion-icon.png",
     "repository": {
         "type": "git",
-        "url": "https://github.com/aegion/aegion-vscode"
+        "url": "https://github.com/malikarpit/Aegion"
     },
-    "homepage": "https://aegion.io",
+    "homepage": "https://malikarpit.github.io/Aegion/",
     "bugs": {
-        "url": "https://github.com/aegion/aegion-vscode/issues"
+        "url": "https://github.com/malikarpit/Aegion/issues"
     },
     "engines": {
         "vscode": "^1.85.0"
@@ -39,7 +39,7 @@
     "badges": [
         {
             "url": "https://img.shields.io/badge/Version-0.1.0-blue",
-            "href": "https://github.com/aegion/aegion-vscode/releases",
+            "href": "https://github.com/malikarpit/Aegion/releases",
             "description": "Version"
         }
     ],

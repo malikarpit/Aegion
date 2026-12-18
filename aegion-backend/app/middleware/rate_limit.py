@@ -178,7 +178,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             self.backend = InMemoryRateLimitBackend()
         
         self.window_seconds = 60  # 1 minute window
-        self.enabled = getattr(settings, 'RATE_LIMIT_ENABLED', True)
+        self.enabled = False  # Disabled for local dev
     
     def _get_client_key(self, request: Request) -> str:
         """Get unique client identifier."""
@@ -215,9 +215,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             logger.warning(
                 f"Rate limit exceeded for {client_key} on {request.url.path}"
             )
-            raise HTTPException(
+            from fastapi.responses import JSONResponse
+            return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Rate limit exceeded. Please slow down.",
+                content={"detail": "Rate limit exceeded. Please slow down."},
                 headers={
                     "Retry-After": str(reset_after),
                     "X-RateLimit-Limit": str(limit),

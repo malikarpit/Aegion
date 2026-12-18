@@ -127,22 +127,24 @@ export function useSetBudget() {
 
 export function useModelSettings() {
     const state = useApi<any>("/model-settings/");
+    const { refetch } = state;
 
     const updateSetting = useCallback(async (path: string, value: any) => {
         await api.patch("/model-settings/setting", { path, value });
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     return { ...state, updateSetting };
 }
 
 export function usePresets() {
     const state = useApi<any>("/model-settings/presets");
+    const { refetch } = state;
 
     const applyPreset = useCallback(async (preset: string) => {
         await api.post("/model-settings/preset", { preset });
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     return { ...state, applyPreset };
 }
@@ -160,6 +162,7 @@ export function useProviders() {
 
 export function useCascade() {
     const state = useApi<any>("/model-settings/cascade");
+    const { refetch } = state;
 
     const updateCascade = useCallback(async (order: string[], threshold: number) => {
         await api.put("/model-settings/cascade", {
@@ -167,8 +170,8 @@ export function useCascade() {
             confidence_threshold: threshold,
             max_fallback_attempts: 3,
         });
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     return { ...state, updateCascade };
 }
@@ -187,6 +190,7 @@ export function useTimeline(limit: number = 20) {
 
 export function useGovernance() {
     const state = useApi<any>("/governance/status");
+    const { refetch } = state;
 
     const toggleFreeze = useCallback(async (freeze: boolean) => {
         if (freeze) {
@@ -194,8 +198,8 @@ export function useGovernance() {
         } else {
             await api.post("/governance/unfreeze");
         }
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     return { ...state, toggleFreeze };
 }
@@ -214,27 +218,29 @@ export function useKnowledgeGraph() {
 
 export function useMemories() {
     const state = useApi<any[]>("/memory");
+    const { refetch } = state;
 
     const createMemory = useCallback(async (content: string, type: string = "learned") => {
         await api.post("/memory", { content, type });
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     const deleteMemory = useCallback(async (id: string) => {
         await api.delete(`/memory/${id}`);
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     return { ...state, createMemory, deleteMemory };
 }
 
 export function useSkills() {
     const state = useApi<any[]>("/skills");
+    const { refetch } = state;
 
     const installSkill = useCallback(async (skillId: string) => {
         await api.post(`/skills/${skillId}/install`);
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     return { ...state, installSkill };
 }
@@ -261,11 +267,12 @@ export function useHealth() {
 
 export function useWorkspace() {
     const state = useApi<any>("/workspaces/current");
+    const { refetch } = state;
 
     const updateWorkspace = useCallback(async (updates: any) => {
         await api.put("/workspaces/current", updates);
-        state.refetch();
-    }, [state.refetch]);
+        refetch();
+    }, [refetch]);
 
     return { ...state, updateWorkspace };
 }

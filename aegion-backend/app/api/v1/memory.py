@@ -160,6 +160,26 @@ async def store_memory(
     )
 
     _memory_store.put(memory_id, entry)
+
+    # ── Supabase write-through (Task 5.6) ──
+    from ...core.config import settings
+    if settings.storage_mode != "LOCAL":
+        try:
+            from ...db.supabase_client import get_supabase_client
+            get_supabase_client().table("memories").insert({
+                "memory_id": memory_id,
+                "key": request.key,
+                "value": {"data": request.value} if not isinstance(request.value, dict) else request.value,
+                "scope": entry.scope.value,
+                "scope_id": entry.scope_id,
+                "tags": entry.tags,
+                "source": entry.source,
+                "confidence": entry.confidence,
+                "created_by": user.user_id,
+            }).execute()
+        except Exception as exc:
+            logger.warning(f"Memory persist to Supabase failed (non-fatal): {exc}")
+
     logger.info(f"Memory stored: {memory_id} key={request.key}")
     return _entry_to_response(entry)
 
@@ -247,6 +267,20 @@ async def supersede_memory(
     entry.superseded_at = now
     entry.supersession_reason = request.reason
     _memory_store.put(memory_id, entry)
+
+    # ── Supabase write-through (Task 5.6) ──
+    from ...core.config import settings
+    if settings.storage_mode != "LOCAL":
+        try:
+            from ...db.supabase_client import get_supabase_client
+            get_supabase_client().table("memories").update({
+                "superseded": True,
+                "superseded_by": request.replacement_id,
+                "superseded_at": now.isoformat(),
+                "supersession_reason": request.reason,
+            }).eq("memory_id", memory_id).execute()
+        except Exception as exc:
+            logger.warning(f"Memory supersession persist failed (non-fatal): {exc}")
 
     logger.info(f"Memory superseded: {memory_id} reason={request.reason}")
     return SupersessionResponse(

@@ -56,9 +56,10 @@ export function SystemInterruptionBanner({
       // Emotional calibration: gentle pulse before appearing
       const pulseTimeout = setTimeout(() => setVisible(true), 400);
       return () => clearTimeout(pulseTimeout);
+    } else if (visible) {
+      setVisible(false);
     }
-    setVisible(false);
-  }, [event]);
+  }, [event, visible]);
 
   // Auto-dismiss
   useEffect(() => {

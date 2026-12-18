@@ -203,9 +203,10 @@ class PostgresKnowledgeGraph(KnowledgeGraphPort):
             
         if properties:
             for k, v in properties.items():
-                query += f" AND properties->>'{k}' = ${idx}"
+                query += f" AND properties->>${ idx} = ${idx + 1}"
+                params.append(k)
                 params.append(str(v))
-                idx += 1
+                idx += 2
                 
         query += f" LIMIT ${idx}"
         params.append(limit)

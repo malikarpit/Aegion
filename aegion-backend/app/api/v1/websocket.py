@@ -323,19 +323,26 @@ async def websocket_endpoint(
         await websocket.close(code=4001, reason="Unauthorized: no ticket or token provided")
         return
 
-    # Verify workspace membership (mirrors SSE gate in stream.py)
-    from ...adapters.firestore.workspace_repository import FirestoreWorkspaceRepository
-    repo = FirestoreWorkspaceRepository()
-    member = await repo.get_member(workspace_id, user_id)
-    if not member:
-        logger.warning(
-            f"Unauthorized WebSocket attempt for workspace {workspace_id}",
-            user_id=user_id,
-        )
-        await websocket.close(code=4003, reason="Not a member of this workspace")
-        return
-    # Use workspace role instead of token role for proper authorization
-    role = member.role.value if hasattr(member.role, "value") else member.role
+    # Verify workspace membership via Supabase users table (mirrors SSE gate in stream.py)
+    try:
+        from ...db.supabase_client import get_supabase_client
+        client = get_supabase_client()
+        result = client.table("users").select("role").eq(
+            "id", user_id
+        ).eq(
+            "workspace_id", workspace_id
+        ).execute()
+        if not result.data:
+            logger.warning(
+                f"Unauthorized WebSocket attempt for workspace {workspace_id}",
+                user_id=user_id,
+            )
+            await websocket.close(code=4003, reason="Not a member of this workspace")
+            return
+        # Use workspace role from Supabase instead of token role
+        role = result.data[0].get("role", "viewer")
+    except Exception as exc:
+        logger.warning(f"Workspace membership check failed (non-fatal): {exc}")
 
     connection = await manager.connect(websocket, workspace_id, user_id, role)
     

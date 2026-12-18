@@ -1,7 +1,7 @@
 # Aegion Runtime Flow
 
-> **Last Updated**: 2026-02-14
-> Reflects the current production architecture after Enterprise Hardening Phases 1–5.
+> **Last Updated**: 2026-04-26
+> Reflects the current production architecture after Backend Hardening (Part 1).
 
 ---
 
@@ -36,12 +36,12 @@ Aegion is a **Governed Cognitive Infrastructure** platform. It combines AI-assis
 │  └─────────────────────────────────────────────────────────┘  │
 │                                                               │
 │  ┌─ Adapter Layer (DI Container) ──────────────────────────┐  │
-│  │ Database: Firestore | Postgres                           │  │
+│  │ Database: PostgreSQL (Supabase) — canonical              │  │
 │  │ Auth:     Firebase  | Keycloak                           │  │
 │  │ AI:       LangGraph | Custom                             │  │
 │  │ Events:   InProcess | PubSub | Kafka                     │  │
 │  │ Storage:  GCS       | Local                              │  │
-│  │ Graph:    Memory    | Neo4j (feature flag)               │  │
+│  │ Graph:    Postgres (default) | Neo4j (optional)          │  │
 │  └─────────────────────────────────────────────────────────┘  │
 └───────────────────────────────────────────────────────────────┘
 ```
@@ -145,7 +145,7 @@ The shared knowledge graph powering all reasoning.
 |--------|---------|
 | `graph_service.py` | High-level graph operations: add/query/traverse nodes and edges. |
 | `graph_algorithms.py` | PageRank, community detection, centrality measures. |
-| `graph_provider.py` | Singleton graph instance. Feature flag (`GRAPH_BACKEND=memory|neo4j`). Auto-flush persistence (30s + shutdown). Crash-safe atomic writes. |
+| `graph_provider.py` | Singleton graph instance. Feature flag (`GRAPH_BACKEND=postgres|neo4j`). PostgresKnowledgeGraph is default. |
 | `graph_lock.py` | `AsyncRWLock` with deadlock detection (5s timeout). Writer-preference. Snapshot reads. |
 
 ### 3.4 Other Core Services
@@ -173,12 +173,12 @@ The `Container` class (`app/container.py`) lazily loads adapters based on enviro
 
 | Slot | Env Var | Options | Default | Current Status |
 |------|---------|---------|---------|----------------|
-| Database | `DATABASE_ADAPTER` | `firestore`, `postgres` | `firestore` | Firestore active. Postgres adapter exists but migration not yet run. |
+| Database | `SUPABASE_URL` / `SUPABASE_KEY` | PostgreSQL (Supabase) | — (required) | PostgreSQL via Supabase is the canonical store. |
 | Auth | `AUTH_ADAPTER` | `firebase`, `keycloak` | `firebase` | Firebase active. Keycloak adapter stub present. |
 | AI | `AI_ADAPTER` | `langgraph`, `custom` | `langgraph` | LangGraph active. Custom adapter stub present. |
 | Events | `EVENT_ADAPTER` | `inprocess`, `pubsub`, `kafka` | `inprocess` | InProcess active. PubSub and Kafka adapters present. |
 | Storage | `STORAGE_ADAPTER` | `gcs`, `local` | `gcs` | GCS active. Local adapter for dev. |
-| Graph | `GRAPH_BACKEND` | `memory`, `neo4j` | `memory` | InMemory active. Neo4j falls back to memory with warning (adapter code pending). |
+| Graph | `GRAPH_BACKEND` | `postgres`, `neo4j` | `postgres` | PostgresKnowledgeGraph active. Neo4j optional via extras. |
 
 ---
 
@@ -228,11 +228,11 @@ User Prompt → Injection Detection (score > 0.7 = BLOCK)
 
 ```
 API Handler → Service Logic → Mark Graph Dirty
-                             → Adapter Write (Firestore/Postgres)
+                             → Adapter Write (PostgreSQL / Supabase)
                              → Event Bus Publish (InProcess/PubSub/Kafka)
                              → Audit Store Append (hash-chained)
 
-Background: Auto-flush loop (every 30s) →  graph_snapshot.json (atomic write)
+Background: Write-through to Supabase tables (best-effort, non-blocking)
 ```
 
 ### 6.2 Read Path
@@ -240,7 +240,7 @@ Background: Auto-flush loop (every 30s) →  graph_snapshot.json (atomic write)
 ```
 API Handler → Service Logic → Graph Lock (AsyncRWLock read lock)
                              → GraphService query
-                             → Adapter Read (Firestore/Postgres)
+                             → Adapter Read (PostgreSQL / Supabase)
                              → Return Pydantic model
 ```
 
@@ -321,13 +321,14 @@ On shutdown, `persist_graph()` is called by the lifespan hook.
 |----------|---------|---------|
 | `ENVIRONMENT` | `development` | Controls debug mode, log level, CORS origins. |
 | `API_PREFIX` | `/api/v1` | API route prefix. |
-| `DATABASE_ADAPTER` | `firestore` | Database backend selection. |
+| `SUPABASE_URL` | — (required) | Supabase project URL. |
+| `SUPABASE_KEY` | — (required) | Supabase service role key. |
 | `AUTH_ADAPTER` | `firebase` | Authentication provider. |
 | `AI_ADAPTER` | `langgraph` | AI orchestration backend. |
 | `EVENT_ADAPTER` | `inprocess` | Event bus implementation. |
 | `STORAGE_ADAPTER` | `gcs` | File storage backend. |
-| `GRAPH_BACKEND` | `memory` | Knowledge graph backend (`memory` or `neo4j`). |
-| `REDIS_URL` | — | Redis connection for leader election and shared state. |
+| `GRAPH_BACKEND` | `postgres` | Knowledge graph backend (`postgres` or `neo4j`). |
+| `REDIS_URL` | — | Redis connection for leader election and shared state (optional). |
 | `FREEZE_LEVEL` | `NONE` | System freeze tier (`NONE`, `PARTIAL`, `FULL`, `EMERGENCY`). |
 
 ---

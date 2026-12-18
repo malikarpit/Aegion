@@ -5,9 +5,14 @@ from app.services.repo_intelligence.service import get_repo_service, RepoIntelli
 from app.adapters.persistence.event_store import InMemoryEventStore
 from tests.helpers.in_memory_repo import InMemoryRepoRepository
 
-# Reset singleton before test
 import app.services.repo_intelligence.service as _svc
-_svc._repo_service = None
+
+@pytest.fixture(autouse=True)
+def reset_repo_singleton():
+    """Reset singleton before each test."""
+    _svc._repo_service = None
+    yield
+    _svc._repo_service = None
 
 @pytest.mark.asyncio
 async def test_repo_intelligence_contract():
