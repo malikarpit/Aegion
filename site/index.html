@@ -10,7 +10,7 @@
   />
   <meta name="color-scheme" content="light" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1426'/%3E%3Cpolygon points='32,10 52,22 52,44 32,54 12,44 12,22' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2338bdf8'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -57,9 +57,9 @@
   </div>
 
   <main id="main">
-    <!-- Hero: Spacious Open Typography + Seamless Hairline Metrics Row -->
+    <!-- Hero: 2-Column Layout with Crisp Light CI Ledger Box -->
     <section id="top" class="hero">
-      <div class="shell">
+      <div class="shell hero-grid">
         <div class="hero-copy">
           <p class="eyebrow mono">FASTAPI · LANGGRAPH · NEXT.JS 16 · PGVECTOR · VS CODE</p>
           <h1>Governed AI engineering with audit-grade memory.</h1>
@@ -74,29 +74,35 @@
           </div>
         </div>
 
-        <!-- Seamless Open Metrics Strip (zero dark floating box) -->
-        <div class="hero-metrics" role="region" aria-label="Empirical CI verification metrics">
-          <a class="metric-item" href="https://github.com/malikarpit/Aegion/actions/runs/50369949479" target="_blank" rel="noopener noreferrer">
-            <span class="m-lbl mono">BACKEND CI</span>
-            <strong class="mono count-up" data-target="1464" data-fmt="comma">1,464</strong>
-            <span class="m-sub">pytest passed · 130 files ↗</span>
-          </a>
-          <a class="metric-item" href="https://github.com/malikarpit/Aegion/actions/runs/50369949482" target="_blank" rel="noopener noreferrer">
-            <span class="m-lbl mono">FRONTEND CI</span>
-            <strong class="mono count-up" data-target="23">23</strong>
-            <span class="m-sub">Next.js 16 routes · 10/10 Vitest ↗</span>
-          </a>
-          <a class="metric-item" href="https://github.com/malikarpit/Aegion/actions/runs/50369949633" target="_blank" rel="noopener noreferrer">
-            <span class="m-lbl mono">VS CODE EXT</span>
-            <strong class="mono">0 errs</strong>
-            <span class="m-sub">1.04 MiB Webpack bundle ↗</span>
-          </a>
-          <a class="metric-item" href="https://github.com/malikarpit/Aegion/actions/runs/50369949480" target="_blank" rel="noopener noreferrer">
-            <span class="m-lbl mono">SECURITY SAST</span>
-            <strong class="mono">0 HIGH</strong>
-            <span class="m-sub">Bandit scan · Gate green ↗</span>
-          </a>
-        </div>
+        <!-- Harmonious Light 2x2 CI Ledger Card -->
+        <aside class="hero-ledger" aria-label="Empirical CI verification ledger">
+          <div class="ledger-head mono">
+            <span>VERIFIED CI LEDGER</span>
+            <span class="ledger-live"><i class="live-dot" aria-hidden="true"></i>release gate green</span>
+          </div>
+          <div class="ledger-grid">
+            <a class="ledger-cell" href="https://github.com/malikarpit/Aegion/actions/runs/50369949479" target="_blank" rel="noopener noreferrer">
+              <span class="l-lbl mono">BACKEND CI</span>
+              <strong class="mono count-up" data-target="1464" data-fmt="comma">1,464</strong>
+              <span class="l-sub">pytest passed · 130 files ↗</span>
+            </a>
+            <a class="ledger-cell" href="https://github.com/malikarpit/Aegion/actions/runs/50369949482" target="_blank" rel="noopener noreferrer">
+              <span class="l-lbl mono">FRONTEND CI</span>
+              <strong class="mono count-up" data-target="23">23</strong>
+              <span class="l-sub">Next.js 16 routes · 10/10 Vitest ↗</span>
+            </a>
+            <a class="ledger-cell" href="https://github.com/malikarpit/Aegion/actions/runs/50369949633" target="_blank" rel="noopener noreferrer">
+              <span class="l-lbl mono">VS CODE EXT</span>
+              <strong class="mono">0 errs</strong>
+              <span class="l-sub">1.04 MiB Webpack bundle ↗</span>
+            </a>
+            <a class="ledger-cell" href="https://github.com/malikarpit/Aegion/actions/runs/50369949480" target="_blank" rel="noopener noreferrer">
+              <span class="l-lbl mono">SECURITY SAST</span>
+              <strong class="mono">0 HIGH</strong>
+              <span class="l-sub">Bandit scan · Gate ✓ ↗</span>
+            </a>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -448,6 +454,6 @@
     </div>
   </dialog>
 
-  <script src="./app.js?v=7" defer></script>
+  <script src="./app.js?v=8" defer></script>
 </body>
 </html>

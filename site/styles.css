@@ -156,50 +156,99 @@ code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-
 .doctrine-popover p { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
 .pop-src { font-size: 11px !important; color: var(--sky) !important; }
 
-/* Hero — Airy Open Typography + Seamless Hairline Metrics Row */
+/* Hero — Clean 2-Column Layout with Harmonious Light CI Ledger Card */
 .hero {
   position: relative;
-  padding: 64px 0 42px;
+  padding: 58px 0 52px;
   background: linear-gradient(180deg, #f6f8ff 0%, #ffffff 78%);
   border-bottom: 1px solid var(--line);
 }
-.hero-copy { max-width: 780px; }
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.96fr);
+  gap: 36px;
+  align-items: center;
+}
+.hero-copy { max-width: 620px; }
 .eyebrow { margin: 0 0 14px; font-size: 11px; letter-spacing: 0.11em; font-weight: 700; color: var(--indigo); }
 .hero-copy h1 {
   margin: 0 0 16px;
-  font-size: clamp(2.4rem, 4.8vw, 3.7rem);
+  font-size: clamp(2.25rem, 4.1vw, 3.35rem);
   font-weight: 750;
-  line-height: 1.06;
-  letter-spacing: -0.038em;
+  line-height: 1.07;
+  letter-spacing: -0.036em;
   color: var(--ink);
-  max-width: 18ch;
+  max-width: 17ch;
 }
-.hero-lead { margin: 0 0 26px; font-size: 1.06rem; line-height: 1.65; color: var(--muted); max-width: 62ch; }
-.hero-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 44px; }
+.hero-lead { margin: 0 0 26px; font-size: 1.02rem; line-height: 1.64; color: var(--muted); max-width: 56ch; }
+.hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
 
-/* Seamless Open Metrics Strip (no boxes, no dark slab) */
-.hero-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-  padding-top: 24px;
-  gap: 24px;
+/* Restored 2x2 CI Ledger Box — Styled Harmoniously in Light Ceramic White */
+.hero-ledger {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px -24px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
-.metric-item {
+.ledger-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 18px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--line);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ledger-live { display: inline-flex; align-items: center; gap: 6px; color: var(--emerald); }
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald);
+  animation: livePulse 2s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+.ledger-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ledger-cell {
+  position: relative;
+  padding: 20px 18px;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding-right: 16px;
-  border-right: 1px solid var(--line);
   color: var(--ink);
-  transition: transform 140ms ease;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transition: background 160ms ease;
+  --mx: 50%;
+  --my: 50%;
 }
-.metric-item:last-child { border-right: 0; padding-right: 0; }
-.metric-item:hover { text-decoration: none; transform: translateY(-1px); }
-.metric-item:hover strong { color: var(--indigo); }
-.m-lbl { font-size: 10.5px; letter-spacing: 0.09em; color: var(--muted); font-weight: 600; }
-.metric-item strong { font-size: 32px; font-weight: 750; line-height: 1.1; letter-spacing: -0.03em; color: var(--ink); transition: color 140ms ease; }
-.m-sub { font-size: 12.5px; color: var(--muted); }
+.ledger-cell:nth-child(2n) { border-right: 0; }
+.ledger-cell:nth-last-child(-n+2) { border-bottom: 0; }
+.ledger-cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+  background: radial-gradient(200px circle at var(--mx) var(--my), rgba(67, 56, 202, 0.065), transparent 65%);
+}
+.ledger-cell:hover { background: #f8faff; text-decoration: none; }
+.ledger-cell:hover::after { opacity: 1; }
+.l-lbl { font-size: 10px; letter-spacing: 0.09em; font-weight: 600; color: var(--muted); }
+.ledger-cell strong { font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; color: var(--ink); }
+.ledger-cell:nth-child(1) strong { color: var(--indigo); }
+.ledger-cell:nth-child(2) strong { color: var(--sky); }
+.ledger-cell:nth-child(3) strong { color: var(--emerald); }
+.ledger-cell:nth-child(4) strong { color: var(--amber); }
+.l-sub { font-size: 12px; color: var(--muted); }
 
 /* Content Bands — Calm, Unified Alternation */
 .band { padding: 62px 0; background: var(--bg); }
@@ -446,9 +495,7 @@ code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-
 .footer-links a:hover { color: var(--indigo); }
 
 @media (max-width: 980px) {
-  .dual-panel, .router-controls { grid-template-columns: 1fr; }
-  .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .metric-item:nth-child(2n) { border-right: 0; }
+  .hero-grid, .dual-panel, .router-controls { grid-template-columns: 1fr; }
   .bento-atlas { grid-template-columns: 1fr; }
   .atlas-wide { grid-column: auto; }
 }
@@ -456,10 +503,10 @@ code, pre, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-
 @media (max-width: 720px) {
   .shell { width: calc(100% - 24px); }
   .nav-links, .ver-tag { display: none; }
-  .hero { padding: 40px 0 30px; }
-  .hero-metrics { grid-template-columns: 1fr; gap: 16px; }
-  .metric-item { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 14px; }
-  .metric-item:last-child { border-bottom: 0; padding-bottom: 0; }
+  .hero { padding: 36px 0 30px; }
+  .ledger-grid { grid-template-columns: 1fr; }
+  .ledger-cell { border-right: 0; }
+  .ledger-cell:nth-last-child(2) { border-bottom: 1px solid var(--line); }
   .panel { padding: 15px; }
   .matrix-wrap { grid-template-columns: 60px minmax(0, 1fr); gap: 4px; }
   .matrix-col-heads { font-size: 8px; }

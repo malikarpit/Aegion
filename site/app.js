@@ -399,8 +399,8 @@ npm run compile # Webpack bundle out/extension.js`,
     });
   });
 
-  // Pointer spotlight tracking on atlas cards
-  document.querySelectorAll(".spotlight").forEach((el) => {
+  // Pointer spotlight tracking on ledger & atlas cards
+  document.querySelectorAll(".ledger-cell, .spotlight").forEach((el) => {
     el.addEventListener("pointermove", (e) => {
       const r = el.getBoundingClientRect();
       el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
